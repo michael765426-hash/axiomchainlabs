@@ -31,18 +31,28 @@
   var announcer = document.getElementById("route-announcer");
   var form = document.getElementById("brief-form");
 
-  function pathFromHash() {
-    var raw = (location.hash || "").replace(/^#/, "");
-    var path = decodeURIComponent(raw.split("?")[0] || "/");
+  function cleanPath(raw) {
+    var path = decodeURIComponent((raw || "/").split("?")[0]);
     if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
     if (!path) path = "/";
     if (path.charAt(0) !== "/") path = "/" + path;
     return path;
   }
 
-  function paramsFromHash() {
-    var q = (location.hash || "").split("?")[1] || "";
-    return new URLSearchParams(q);
+  function pathFromLocation() {
+    var hash = (location.hash || "").replace(/^#/, "");
+    if (hash) {
+      var hashed = cleanPath(hash);
+      if (Object.prototype.hasOwnProperty.call(ROUTES, hashed)) {
+        history.replaceState(null, "", hashed + location.search);
+        return hashed;
+      }
+    }
+    return cleanPath(location.pathname);
+  }
+
+  function paramsFromLocation() {
+    return new URLSearchParams(location.search.replace(/^\?/, ""));
   }
 
   function closeNav() {
@@ -111,7 +121,7 @@
     }
 
     function settle() {
-      if (path === "/contact") applyQueryToForm(paramsFromHash());
+      if (path === "/contact") applyQueryToForm(paramsFromLocation());
     }
 
     if (!current || reduce) {
@@ -330,9 +340,9 @@
     { passive: true }
   );
 
-  window.addEventListener("hashchange", function () {
+  window.addEventListener("popstate", function () {
     closeNav();
-    showPage(pathFromHash());
+    showPage(pathFromLocation());
   });
 
   form.addEventListener("submit", function (event) {
@@ -1090,5 +1100,5 @@
   startJoin();
   startRoles();
   startApply();
-  showPage(pathFromHash());
+  showPage(pathFromLocation());
 })();
