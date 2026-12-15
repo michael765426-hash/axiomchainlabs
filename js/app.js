@@ -256,7 +256,7 @@
     }
     if (button) button.disabled = true;
 
-    fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
+    fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.cloud", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -962,7 +962,7 @@
       frame.style.cssText = "position:fixed;left:-9999px;width:1px;height:1px;border:0;";
       var post = document.createElement("form");
       post.method = "POST";
-      post.action = "https://formsubmit.co/hello@axiomchainlabs.app";
+      post.action = "https://formsubmit.co/hello@axiomchainlabs.cloud";
       post.enctype = "multipart/form-data";
       post.encoding = "multipart/form-data";
       post.target = frameName;
