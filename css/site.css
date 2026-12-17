@@ -646,7 +646,7 @@ main {
   width: 100cqi;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 92px 1px auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0 1.65rem;
   align-items: center;
 }
@@ -769,19 +769,11 @@ main {
   }
 
   .review-slide {
-    grid-template-columns: auto auto;
+    grid-template-columns: auto;
     justify-content: center;
     justify-items: center;
     gap: 0.35rem 0.85rem;
     text-align: center;
-  }
-
-  .review-avatar {
-    grid-column: 1 / -1;
-  }
-
-  .review-rule {
-    display: none;
   }
 
   .review-mark,

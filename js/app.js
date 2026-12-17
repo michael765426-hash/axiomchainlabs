@@ -256,7 +256,7 @@
     }
     if (button) button.disabled = true;
 
-    fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.cloud", {
+    fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -962,7 +962,7 @@
       frame.style.cssText = "position:fixed;left:-9999px;width:1px;height:1px;border:0;";
       var post = document.createElement("form");
       post.method = "POST";
-      post.action = "https://formsubmit.co/hello@axiomchainlabs.cloud";
+      post.action = "https://formsubmit.co/hello@axiomchainlabs.app";
       post.enctype = "multipart/form-data";
       post.encoding = "multipart/form-data";
       post.target = frameName;
@@ -1066,7 +1066,8 @@
     }
 
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || !("IntersectionObserver" in window)) {
+    var bot = /bot|crawl|spider|slurp|preview/i.test(navigator.userAgent || "");
+    if (reduce || bot || !("IntersectionObserver" in window)) {
       showFinal();
       return;
     }
@@ -1078,13 +1079,11 @@
       observer.disconnect();
       var duration = 2000;
       var start = performance.now();
-      Array.prototype.forEach.call(nodes, function (node) { paint(node, 1); });
       function frame(now) {
         var t = Math.min(1, (now - start) / duration);
         Array.prototype.forEach.call(nodes, function (node) {
           var target = Number(node.getAttribute("data-count"));
-          var value = Math.round(1 + (target - 1) * t);
-          paint(node, value < 1 ? 1 : value);
+          paint(node, Math.round(target * t));
         });
         if (t < 1) requestAnimationFrame(frame);
       }
