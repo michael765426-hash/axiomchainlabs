@@ -886,8 +886,11 @@ main {
 
 .social-logo {
   display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   color: #e8edf4;
-  line-height: 0;
+  font-size: 0.875rem;
+  line-height: 1;
   text-decoration: none;
 }
 
