@@ -1833,6 +1833,11 @@ address.plain {
   filter: brightness(1.06);
 }
 
+.apply-submit:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
 .apply-done-lead {
   margin: 0;
   text-align: center;

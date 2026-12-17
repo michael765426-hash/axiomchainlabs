@@ -254,14 +254,21 @@
       sendError.hidden = true;
       sendError.textContent = "";
     }
-    if (button) button.disabled = true;
+    if (button) {
+      button.disabled = true;
+      button.dataset.label = button.textContent;
+      button.textContent = "Sending…";
+    }
 
+    var controller = new AbortController();
+    var timer = window.setTimeout(function () { controller.abort(); }, 20000);
     fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
+      signal: controller.signal,
       body: JSON.stringify({
         _subject: "Client brief — " + data.company,
         _replyto: data.email,
@@ -276,7 +283,9 @@
       }),
     })
       .then(function (response) {
-        return response.json().then(function (payload) {
+        return response.text().then(function (text) {
+          var payload = {};
+          try { payload = JSON.parse(text); } catch (err) { payload = { message: text }; }
           return { ok: response.ok, payload: payload || {} };
         });
       })
@@ -291,11 +300,17 @@
       })
       .catch(function (error) {
         if (!sendError) return;
+        var note = "The note did not send. Try again in a moment.";
+        if (error && error.name !== "AbortError" && error.message) note = error.message;
         sendError.hidden = false;
-        sendError.textContent = error && error.message ? error.message : "The note did not send. Try again in a moment.";
+        sendError.textContent = note;
       })
       .then(function () {
-        if (button) button.disabled = false;
+        window.clearTimeout(timer);
+        if (button) {
+          button.disabled = false;
+          if (button.dataset.label) button.textContent = button.dataset.label;
+        }
       });
   }
 
@@ -883,7 +898,10 @@
         sendError.textContent = "";
       }
       var button = form.querySelector("[type=submit]");
-      if (button) button.disabled = false;
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Submit Application";
+      }
     }
 
     function openApply(nextRole, opener, note) {
@@ -896,6 +914,8 @@
       if (messageWrap) messageWrap.hidden = false;
       clearApplyErrors();
       form.hidden = false;
+      var done = document.getElementById("apply-done");
+      if (done) done.hidden = true;
       layer.hidden = false;
       document.body.style.overflow = "hidden";
       document.getElementById("apply-name").focus();
@@ -952,98 +972,74 @@
         sendError.hidden = true;
         sendError.textContent = "";
       }
-      if (button) button.disabled = true;
-
-      var frame = document.createElement("iframe");
-      var frameName = "apply-frame-" + Date.now();
-      frame.name = frameName;
-      frame.title = "Resume upload";
-      frame.setAttribute("aria-hidden", "true");
-      frame.style.cssText = "position:fixed;left:-9999px;width:1px;height:1px;border:0;";
-      var post = document.createElement("form");
-      post.method = "POST";
-      post.action = "https://formsubmit.co/hello@axiomchainlabs.app";
-      post.enctype = "multipart/form-data";
-      post.encoding = "multipart/form-data";
-      post.target = frameName;
-      post.acceptCharset = "UTF-8";
-      post.style.display = "none";
-      [
-        ["_subject", withMessage ? "Resume — " + name : "Application — " + role],
-        ["_replyto", email],
-        ["_template", "table"],
-        ["_captcha", "false"],
-        ["Role", withMessage ? "Open application" : role],
-        ["Name", name],
-        ["Email", email],
-        ["Mobile", phone],
-        ["Message", message],
-        ["Resume", file.name],
-      ].forEach(function (pair) {
-        var input = document.createElement("input");
-        input.type = "hidden";
-        input.name = pair[0];
-        input.value = pair[1];
-        post.appendChild(input);
-      });
-      var fileHome = fileInput.parentNode;
-      var fileNext = fileInput.nextSibling;
-      fileInput.name = "attachment";
-      post.appendChild(fileInput);
-      document.body.appendChild(post);
-
-      var settled = false;
-      var sentAt = 0;
-      function restoreFile() {
-        fileInput.name = "resume";
-        if (!fileHome) return;
-        if (fileNext && fileNext.parentNode === fileHome) fileHome.insertBefore(fileInput, fileNext);
-        else fileHome.appendChild(fileInput);
+      if (button) {
+        button.disabled = true;
+        button.textContent = "Sending…";
       }
-      function finish(ok, note) {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timer);
-        restoreFile();
-        if (post.parentNode) post.parentNode.removeChild(post);
-        if (frame.parentNode) frame.parentNode.removeChild(frame);
-        if (button) button.disabled = false;
-        if (!ok) {
-          if (!sendError) return;
-          sendError.hidden = false;
-          sendError.textContent = note || "The resume did not send. Try again in a moment.";
-          return;
+
+      var data = new FormData();
+      data.append("_subject", withMessage ? "Resume — " + name : "Application — " + role);
+      data.append("_replyto", email);
+      data.append("_template", "table");
+      data.append("_captcha", "false");
+      data.append("Role", withMessage ? "Open application" : role);
+      data.append("Name", name);
+      data.append("Email", email);
+      data.append("Mobile", phone);
+      data.append("Message", message);
+      data.append("Resume", file.name);
+      data.append("attachment", file, file.name);
+
+      function failSend(note) {
+        if (button) {
+          button.disabled = false;
+          button.textContent = "Submit Application";
         }
-        closeApply();
-        showApplyNotice(withMessage ? "Resume sent, with your note." : "Application sent, with your note and the resume.");
+        if (!sendError) return;
+        sendError.hidden = false;
+        sendError.textContent = note || "The resume did not send. Try again in a moment.";
       }
-      var timer = window.setTimeout(function () {
-        finish(false, "The resume did not send. Try again in a moment.");
-      }, 20000);
-      frame.addEventListener("load", function () {
-        if (!sentAt) {
-          sentAt = Date.now();
-          HTMLFormElement.prototype.submit.call(post);
-          return;
-        }
-        if (Date.now() - sentAt < 400) return;
-        var text = "";
-        try {
-          text = frame.contentDocument && frame.contentDocument.body ? frame.contentDocument.body.innerText : "";
-        } catch (err) {
-          text = "";
-        }
-        if (/activation/i.test(text)) {
-          finish(false, "The desk has not confirmed this form yet. Try again shortly.");
-          return;
-        }
-        if (text && !/submitted successfully/i.test(text)) {
-          finish(false, "The resume did not send. Try again in a moment.");
-          return;
-        }
-        finish(true);
-      });
-      document.body.appendChild(frame);
+
+      var controller = new AbortController();
+      var timer = window.setTimeout(function () { controller.abort(); }, 20000);
+      fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: data,
+        signal: controller.signal,
+      })
+        .then(function (response) {
+          return response.text().then(function (text) {
+            var payload = {};
+            try { payload = JSON.parse(text); } catch (err) { payload = { message: text }; }
+            return { ok: response.ok, payload: payload || {} };
+          });
+        })
+        .then(function (result) {
+          var sent = result.ok && String(result.payload.success) === "true";
+          var note = result.payload.message || "The resume did not send. Try again in a moment.";
+          if (/activation/i.test(note)) {
+            note = "The desk has not confirmed this form yet. Try again shortly.";
+          }
+          if (!sent) throw new Error(note);
+          form.hidden = true;
+          var done = document.getElementById("apply-done");
+          var lead = document.getElementById("apply-done-lead");
+          if (lead) {
+            lead.textContent = withMessage
+              ? "Resume sent, with your note."
+              : "Application sent. The note and the resume are on their way to the desk.";
+          }
+          if (done) done.hidden = false;
+        })
+        .catch(function (error) {
+          var note = "The resume did not send. Try again in a moment.";
+          if (error && error.name !== "AbortError" && error.message) note = error.message;
+          failSend(note);
+        })
+        .then(function () {
+          window.clearTimeout(timer);
+        });
     });
   }
 
