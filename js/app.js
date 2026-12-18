@@ -261,7 +261,7 @@
     }
 
     var controller = new AbortController();
-    var timer = window.setTimeout(function () { controller.abort(); }, 20000);
+    var timer = window.setTimeout(function () { controller.abort(); }, 90000);
     fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
       method: "POST",
       headers: {
@@ -274,6 +274,7 @@
         _replyto: data.email,
         _template: "table",
         _captcha: "false",
+        _url: "https://www.axiomchainlabs.app/contact",
         Reference: ref,
         "First name": data.first,
         "Last name": data.last,
@@ -293,7 +294,7 @@
         var sent = result.ok && String(result.payload.success) === "true";
         var note = result.payload.message || "The note did not send. Try again in a moment.";
         if (/activation/i.test(note)) {
-          note = "The desk has not confirmed this form yet. Try again shortly.";
+          note = "Open the activation email for www.axiomchainlabs.app and click Activate Form. The email for 127.0.0.1 cannot be confirmed.";
         }
         if (!sent) throw new Error(note);
         showSuccess(data, ref, body);
@@ -1018,7 +1019,8 @@
         _replyto: email,
         _template: "table",
         _captcha: "false",
-        _next: location.origin + "/careers?apply=sent",
+        _url: "https://www.axiomchainlabs.app/careers",
+        _next: "https://www.axiomchainlabs.app/careers?apply=sent",
         Role: withMessage ? "Open application" : role,
         Name: name,
         Email: email,
@@ -1060,7 +1062,7 @@
       }
       var timer = window.setTimeout(function () {
         finish(false, "The resume did not send. Try again in a moment.");
-      }, 20000);
+      }, 90000);
       frame.addEventListener("load", function () {
         if (!posted) {
           posted = true;
