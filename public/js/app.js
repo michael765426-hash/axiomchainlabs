@@ -1200,25 +1200,53 @@
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || !("IntersectionObserver" in window)) return;
 
-    var DURATION = 1800;
+    var DURATION = 2400; // how long each number counts
+    var STAGGER = 150; // each stat starts a little after the one before it
     var played = false;
+
+    function easeOutQuart(t) {
+      return 1 - Math.pow(1 - t, 4);
+    }
 
     function play() {
       if (played) return;
       played = true;
-      var start = performance.now();
-      Array.prototype.forEach.call(nodes, function (node) {
+      var list = Array.prototype.slice.call(nodes);
+
+      // Each stat fades and rises in, then counts up, one after the other.
+      list.forEach(function (node, n) {
         paint(node, 0);
+        var cell = node.parentElement;
+        if (cell && cell.animate) {
+          cell.animate(
+            [
+              { opacity: 0, transform: "translateY(14px)" },
+              { opacity: 1, transform: "translateY(0)" }
+            ],
+            { duration: 800, delay: n * STAGGER, easing: "cubic-bezier(0.22, 0.7, 0.2, 1)", fill: "backwards" }
+          );
+        }
       });
 
+      var start = performance.now();
+
       function frame(now) {
-        var t = Math.min(1, (now - start) / DURATION);
-        var eased = 1 - Math.pow(1 - t, 3);
-        Array.prototype.forEach.call(nodes, function (node) {
+        var running = false;
+        list.forEach(function (node, n) {
           var target = Number(node.getAttribute("data-count"));
-          paint(node, t >= 1 ? target : Math.round(target * eased));
+          var t = (now - start - n * STAGGER) / DURATION;
+          if (t <= 0) {
+            running = true;
+            return;
+          }
+          if (t >= 1) {
+            paint(node, target);
+            return;
+          }
+          running = true;
+          paint(node, Math.round(target * easeOutQuart(t)));
         });
-        if (t < 1) window.requestAnimationFrame(frame);
+        if (running) window.requestAnimationFrame(frame);
         else showFinal();
       }
       window.requestAnimationFrame(frame);
@@ -1234,7 +1262,7 @@
           }
         }
       },
-      { threshold: 0.4 }
+      { threshold: 0.35 }
     );
     observer.observe(board);
   }
