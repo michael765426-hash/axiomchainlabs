@@ -3,11 +3,11 @@ import path from "path";
 import Script from "next/script";
 import Head from "next/head";
 
-export default function AxiomChainLabs({ body }) {
+export default function AxiomChainLabs({ body, title }) {
   return (
     <>
       <Head>
-        <title>AxiomChainLabs - Engineering Flawless Blockchain Infrastructure</title>
+        <title>{title}</title>
         <meta name="description" content="AxiomChainLabs is a United States blockchain engineering company. The team is global." />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0B0F19" />
@@ -45,14 +45,47 @@ export async function getStaticPaths() {
   };
 }
 
-export async function getStaticProps() {
+const ROUTES = {
+  "/": "page-home",
+  "/about": "page-about",
+  "/production": "page-production",
+  "/careers": "page-careers",
+  "/contact": "page-contact",
+};
+
+const TITLES = {
+  "/": "AxiomChainLabs — Engineering Flawless Blockchain Infrastructure",
+  "/about": "About & selected work — AxiomChainLabs",
+  "/production": "Axiom LedgerMatrix — AxiomChainLabs",
+  "/careers": "Careers — AxiomChainLabs",
+  "/contact": "Contact — AxiomChainLabs",
+};
+
+function showRoute(body, route) {
+  const target = ROUTES[route] || "page-missing";
+  let out = body.replace(/<article id="(page-[a-z]+)" class="page"([^>]*)>/g, (tag, id, rest) => {
+    const attrs = rest.replace(/\s+hidden(?=\s|$)/g, "");
+    return `<article id="${id}" class="page"${attrs}${id === target ? "" : " hidden"}>`;
+  });
+  if (ROUTES[route]) {
+    out = out.replace(
+      new RegExp(`class="nav-link" href="${route}" data-nav="${route}"`, "g"),
+      `class="nav-link is-active" href="${route}" data-nav="${route}" aria-current="page"`
+    );
+  }
+  return out;
+}
+
+export async function getStaticProps({ params }) {
   const htmlPath = path.join(process.cwd(), "static-source", "index.html");
   const html = fs.readFileSync(htmlPath, "utf8");
   const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  const route = "/" + ((params && params.slug) || []).join("/");
 
   return {
     props: {
-      body: bodyMatch ? bodyMatch[1] : "",
+      body: showRoute(bodyMatch ? bodyMatch[1] : "", route),
+      title: TITLES[route] || "Page not found — AxiomChainLabs",
     },
   };
 }
