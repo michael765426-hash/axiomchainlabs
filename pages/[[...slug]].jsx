@@ -27,7 +27,7 @@ export default function AxiomChainLabs({ body, title }) {
         />
       </Head>
       <div dangerouslySetInnerHTML={{ __html: body }} />
-      <Script src="/js/app.js?v=50" strategy="afterInteractive" />
+      <Script src="/js/app.js?v=51" strategy="afterInteractive" />
     </>
   );
 }
@@ -40,10 +40,22 @@ export async function getStaticPaths() {
       { params: { slug: ["production"] } },
       { params: { slug: ["careers"] } },
       { params: { slug: ["contact"] } },
+      ...Object.keys(ROLES).map((role) => ({ params: { slug: ["careers", role] } })),
     ],
     fallback: "blocking",
   };
 }
+
+// One link per open role: /careers/<slug> opens the careers page on that role.
+const ROLES = {
+  "smart-contract-engineer": "Smart Contract Engineer",
+  "frontend-engineer": "Frontend Engineer",
+  "backend-engineer": "Backend Engineer",
+  "rust-engineer": "Rust Engineer",
+  "devops-engineer": "DevOps Engineer",
+  "ui-ux-designer": "UI/UX Designer",
+  "marketing-manager": "Marketing Manager",
+};
 
 const ROUTES = {
   "/": "page-home",
@@ -62,6 +74,8 @@ const TITLES = {
 };
 
 function showRoute(body, route) {
+  const roleMatch = /^\/careers\/([a-z0-9-]+)$/.exec(route);
+  if (roleMatch && ROLES[roleMatch[1]]) route = "/careers";
   const target = ROUTES[route] || "page-missing";
   let out = body.replace(/<article id="(page-[a-z]+)" class="page"([^>]*)>/g, (tag, id, rest) => {
     const attrs = rest.replace(/\s+hidden(?=\s|$)/g, "");
@@ -81,11 +95,15 @@ export async function getStaticProps({ params }) {
   const html = fs.readFileSync(htmlPath, "utf8");
   const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
   const route = "/" + ((params && params.slug) || []).join("/");
+  const roleMatch = /^\/careers\/([a-z0-9-]+)$/.exec(route);
+  const roleName = roleMatch ? ROLES[roleMatch[1]] : null;
 
   return {
     props: {
       body: showRoute(bodyMatch ? bodyMatch[1] : "", route),
-      title: TITLES[route] || "Page not found — AxiomChainLabs",
+      title: roleName
+        ? roleName + " — Careers — AxiomChainLabs"
+        : TITLES[route] || "Page not found — AxiomChainLabs",
     },
   };
 }

@@ -101,6 +101,23 @@
     return cleanPath(location.pathname);
   }
 
+  // Each open role has its own link: /careers/<role-slug>. It shows the careers
+  // page with that role selected.
+  var roleSelect = null; // set by startRoles()
+
+  function roleFromPath(path) {
+    var match = /^\/careers\/([a-z0-9-]+)$/.exec(path);
+    if (!match) return null;
+    return document.querySelector('.role-slide[data-slug="' + match[1] + '"]') ? match[1] : null;
+  }
+
+  function scrollToRoles() {
+    var rolesEl = document.getElementById("open-roles");
+    if (!rolesEl) return;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rolesEl.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
   function paramsFromLocation() {
     return new URLSearchParams(location.search.replace(/^\?/, ""));
   }
@@ -152,12 +169,18 @@
   }
 
   function showPage(path, isInitial) {
+    var roleSlug = roleFromPath(path);
+    if (roleSlug) path = "/careers";
     var known = Object.prototype.hasOwnProperty.call(ROUTES, path);
     var nextId = known ? ROUTES[path] : "page-missing";
     var pages = document.querySelectorAll(".page");
     document.title = known
       ? TITLES[path]
       : "Page not found — AxiomChainLabs";
+    if (roleSlug && roleSelect) {
+      var roleName = roleSelect(roleSlug);
+      if (roleName) document.title = roleName + " — Careers — AxiomChainLabs";
+    }
     if (announcer) announcer.textContent = known ? ANNOUNCE[path] : "Page not found";
     setActive(known ? path : "");
 
@@ -172,6 +195,12 @@
 
     function settle() {
       if (path === "/contact") applyQueryToForm(paramsFromLocation());
+      if (roleSlug) {
+        scrollToRoles();
+        if (document.readyState !== "complete") {
+          window.addEventListener("load", scrollToRoles, { once: true });
+        }
+      }
     }
 
     if (!current || reduce) {
@@ -409,7 +438,7 @@
     if (url.origin !== location.origin) return;
 
     var targetPath = cleanPath(url.pathname);
-    if (!Object.prototype.hasOwnProperty.call(ROUTES, targetPath)) return;
+    if (!Object.prototype.hasOwnProperty.call(ROUTES, targetPath) && !roleFromPath(targetPath)) return;
 
     event.preventDefault();
     closeNav();
@@ -871,9 +900,37 @@
       }
     }
 
+    // Keep the address bar on the link of the role being shown, so the
+    // current URL can be copied and sent as is.
+    function syncUrl() {
+      var page = document.getElementById("page-careers");
+      if (!page || page.hidden) return;
+      var slide = slides[index];
+      var slug = slide && slide.getAttribute("data-slug");
+      if (!slug) return;
+      var target = "/careers/" + slug;
+      if (cleanPath(location.pathname) !== target) {
+        history.replaceState(null, "", target + location.search);
+      }
+      document.title = (slide.getAttribute("data-short") || "Role") + " — Careers — AxiomChainLabs";
+    }
+
+    roleSelect = function (slug) {
+      var n;
+      for (n = 0; n < slides.length; n++) {
+        if (slides[n].getAttribute("data-slug") === slug) {
+          index = n;
+          place(0, false);
+          return slides[n].getAttribute("data-short") || "";
+        }
+      }
+      return null;
+    };
+
     function go(dir) {
       index += dir;
       place(0, true);
+      syncUrl();
     }
 
     var i;
@@ -904,6 +961,7 @@
       if (!button) return;
       index = Number(button.dataset.index);
       place(0, true);
+      syncUrl();
     });
 
     bindDrag(viewport, {
