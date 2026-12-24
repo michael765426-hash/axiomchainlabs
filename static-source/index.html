@@ -255,7 +255,7 @@
                 <dd class="mt-2 text-sm leading-snug text-mute">Systems shipped, including LedgerMatrix and the client builds around it</dd>
               </div>
               <div>
-                <dt class="stat-num" data-count="45" data-prefix="$" data-suffix="M">$45M</dt>
+                <dt class="stat-num" data-count="25" data-prefix="$" data-suffix="M">$25M</dt>
                 <dd class="mt-2 text-sm leading-snug text-mute">Program value those systems were engineered to carry</dd>
               </div>
               <div>
@@ -332,15 +332,11 @@
                 <span class="log-tab-code">ACL-33 · 2026</span>
                 <span class="log-tab-name">Multi-Chain Payouts</span>
               </button>
-              <button class="log-tab" type="button" role="tab" aria-selected="false" data-log-tab="3">
-                <span class="log-tab-code">ACL-34 · 2026</span>
-                <span class="log-tab-name">Tokenized Treasury Repo</span>
-              </button>
             </div>
 
             <div class="log-viewport">
               <div class="log-frame">
-              <article class="log-slide is-on" data-log aria-roledescription="slide" aria-label="1 of 4">
+              <article class="log-slide is-on" data-log aria-roledescription="slide" aria-label="1 of 3">
                 <aside class="log-side">
                   <div class="log-side-top">
                     <div>
@@ -381,7 +377,7 @@
                   </div>
                 </div>
               </article>
-              <article class="log-slide" data-log aria-roledescription="slide" aria-label="2 of 4">
+              <article class="log-slide" data-log aria-roledescription="slide" aria-label="2 of 3">
                 <aside class="log-side">
                   <div class="log-side-top">
                     <div>
@@ -422,7 +418,7 @@
                   </div>
                 </div>
               </article>
-              <article class="log-slide" data-log aria-roledescription="slide" aria-label="3 of 4">
+              <article class="log-slide" data-log aria-roledescription="slide" aria-label="3 of 3">
                 <aside class="log-side">
                   <div class="log-side-top">
                     <div>
@@ -464,56 +460,14 @@
                   </div>
                 </div>
               </article>
-              <article class="log-slide" data-log aria-roledescription="slide" aria-label="4 of 4">
-                <aside class="log-side">
-                  <div class="log-side-top">
-                    <div>
-                      <p class="log-code">ACL-34</p>
-                      <p class="log-year">2026</p>
-                    </div>
-                    <span class="log-status"><span class="log-status-dot" aria-hidden="true"></span>NDA · Shipped</span>
-                  </div>
-                  <dl class="log-facts">
-                    <div><dt>Asset class</dt><dd>Tokenized treasury repo</dd></div>
-                    <div><dt>Counterparty</dt><dd>Institutional desk (NDA)</dd></div>
-                  </dl>
-                  <div class="log-metrics">
-                    <div class="log-metric"><p class="log-metric-value">T+1 &rarr; &lt;15s</p><p class="log-metric-label">Intraday repo settlement</p></div>
-                    <div class="log-metric"><p class="log-metric-value">$5M+</p><p class="log-metric-label">Volume, zero failed compliance checks</p></div>
-                  </div>
-                </aside>
-                <div class="log-main">
-                  <h3 class="log-title">Custom settlement logic for off-hours collateral swaps</h3>
-                  <div class="log-blocks">
-                    <div class="log-block">
-                      <p class="log-label log-label-brass">01 · The constraint</p>
-                      <p class="log-text">A fixed-income desk needed to settle intraday repo transactions without waiting for traditional banking windows, while enforcing strict KYC/AML transfer rules. Standard ERC-20 wrappers failed because compliance checks had to validate both counterparty status and jurisdiction-specific holding limits in a single atomic transaction.</p>
-                    </div>
-                    <div class="log-block log-block-teal">
-                      <p class="log-label">02 · Architecture &amp; measured result</p>
-                      <p class="log-text">We engineered a custom permissioned vault with on-chain rule verification and a deterministic fallback if the external compliance oracle stalled. Settlement times dropped from T+1 to under 15 seconds, with zero failed compliance checks across $5M+ in volume.</p>
-                    </div>
-                  </div>
-                  <div class="log-foot">
-                    <p class="log-foot-label">Stack &amp; review</p>
-                    <ul class="log-stack" aria-label="Stack">
-                      <li>Solidity</li>
-                      <li>Base</li>
-                      <li>Chainlink</li>
-                      <li>Audited by an external tier-1 firm</li>
-                    </ul>
-                  </div>
-                </div>
-              </article>
               </div>
             </div>
             <div class="log-controls">
-              <p class="log-count mono" aria-live="polite"><span data-slider-count>01</span> / 04</p>
+              <p class="log-count mono" aria-live="polite"><span data-slider-count>01</span> / 03</p>
               <div class="review-dots log-dots" role="tablist" aria-label="Engagement logs">
                 <button class="review-dot is-on" type="button" role="tab" aria-selected="true" aria-label="Log 1" data-log-dot="0">1</button>
                 <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 2" data-log-dot="1">2</button>
                 <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 3" data-log-dot="2">3</button>
-                <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 4" data-log-dot="3">4</button>
               </div>
               <div class="log-arrows">
                 <button class="log-arrow" type="button" data-review-prev aria-label="Previous log">&larr;</button>
