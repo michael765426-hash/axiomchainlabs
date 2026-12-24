@@ -859,7 +859,16 @@
       button.setAttribute("role", "tab");
       var h3 = slides[i].querySelector("h3");
       var label = slides[i].getAttribute("data-short") || (h3 ? h3.textContent : "Role " + (i + 1));
-      button.textContent = label;
+      var codeEl = slides[i].querySelector(".mono");
+      var code = codeEl ? codeEl.textContent.split("·")[0].trim() : "";
+      var codeSpan = document.createElement("span");
+      codeSpan.className = "role-tab-code";
+      codeSpan.textContent = code;
+      var nameSpan = document.createElement("span");
+      nameSpan.className = "role-tab-name";
+      nameSpan.textContent = label;
+      button.appendChild(codeSpan);
+      button.appendChild(nameSpan);
       button.setAttribute("aria-label", h3 ? h3.textContent : label);
       button.dataset.index = String(i);
       dots.appendChild(button);
