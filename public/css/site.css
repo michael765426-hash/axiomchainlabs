@@ -513,11 +513,55 @@ main {
   margin: 0;
 }
 
-.stat-row-2 {
+.why-cards-lead {
+  margin: 1rem 0 0;
+  color: var(--silver);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.why-cards-grid {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: calc((100% - 3rem) * 2 / 3 + 1.5rem);
-  margin-inline: auto;
-  text-align: center;
+  gap: 0.9rem;
+  margin: 1.5rem 0 0;
+  padding: 1.5rem 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  list-style: none;
+}
+
+.why-card {
+  padding: 1.1rem 1.15rem 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.why-card-icon {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--teal);
+}
+
+.why-card h3 {
+  margin: 1.1rem 0 0;
+  color: var(--silver);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.why-card p {
+  margin: 0.35rem 0 0;
+  color: var(--mute);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+  .why-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .stat-num {
