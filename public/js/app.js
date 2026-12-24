@@ -299,29 +299,36 @@
     }
     if (button) button.disabled = true;
 
-    var payload = new FormData();
-    payload.append("kind", "contact");
-    payload.append("name", data.name);
-    payload.append("email", data.email);
-    payload.append("phone", data.phone);
-    payload.append("company", data.company);
-    payload.append("message", data.message);
-    payload.append("reference", ref);
-
-    fetch("/api/applications", {
+    fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
       method: "POST",
-      body: payload,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        _subject: "Client brief — " + data.company,
+        _replyto: data.email,
+        _template: "table",
+        _captcha: "false",
+        Reference: ref,
+        "First name": data.first,
+        "Last name": data.last,
+        Company: data.company,
+        Email: data.email,
+        Phone: data.phone,
+        Message: data.message,
+      }),
     })
       .then(function (response) {
-        return response.json().catch(function () {
-          return { error: "The note did not send. Try again in a moment." };
-        }).then(function (result) {
-          if (!response.ok || !result.ok) {
-            throw new Error(result.error || "The note did not send. Try again in a moment.");
-          }
+        return response.json().then(function (payload) {
+          return { ok: response.ok, payload: payload || {} };
         });
       })
-      .then(function () {
+      .then(function (result) {
+        var sent = result.ok && String(result.payload.success) === "true";
+        if (!sent) {
+          throw new Error(result.payload.message || "The note did not send. Try again in a moment.");
+        }
         showSuccess(data, ref, body);
       })
       .catch(function (error) {
@@ -1093,23 +1100,27 @@
       if (button) button.disabled = true;
 
       var payload = new FormData();
-      payload.append("kind", "application");
-      payload.append("name", name);
-      payload.append("email", email);
-      payload.append("phone", phone);
-      payload.append("message", message);
-      payload.append("role", withMessage ? "Open application" : role);
-      payload.append("resume", file);
+      payload.append("_subject", withMessage ? "Resume — " + name : "Application — " + role);
+      payload.append("_replyto", email);
+      payload.append("_template", "table");
+      payload.append("_captcha", "false");
+      payload.append("Role", withMessage ? "Open application" : role);
+      payload.append("Name", name);
+      payload.append("Email", email);
+      payload.append("Mobile", phone);
+      payload.append("Message", message);
+      payload.append("attachment", file);
 
-      fetch("/api/applications", {
+      fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
         method: "POST",
+        headers: { Accept: "application/json" },
         body: payload,
       }).then(function (response) {
         return response.json().catch(function () {
-          return { error: "The application could not be processed." };
+          return {};
         }).then(function (data) {
-          if (!response.ok || !data.ok) {
-            throw new Error(data.error || "The application could not be processed.");
+          if (!response.ok || String(data.success) !== "true") {
+            throw new Error(data.message || "The application could not be processed.");
           }
         });
       }).then(function () {
