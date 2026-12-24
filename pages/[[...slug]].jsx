@@ -18,7 +18,7 @@ export default function AxiomChainLabs({ body }) {
           href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Outfit:wght@600;700&display=swap"
           rel="stylesheet"
         />
-        <link rel="stylesheet" href="/css/site.css?v=38" />
+        <link rel="stylesheet" href="/css/site.css?v=39" />
         <script src="https://cdn.tailwindcss.com"></script>
         <script
           dangerouslySetInnerHTML={{

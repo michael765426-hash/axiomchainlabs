@@ -892,11 +892,37 @@ main {
   list-style: none;
 }
 
+.social-heading {
+  margin: 1.5rem 0 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #c6a56a;
+}
+
+.social-heading + .social-row {
+  margin-top: 0.75rem;
+}
+
 .social-logo {
   display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   color: #e8edf4;
   line-height: 0;
   text-decoration: none;
+}
+
+.social-text {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: #a8b3c4;
+  transition: color 0.15s ease;
+}
+
+.social-logo:hover .social-text {
+  color: #fff;
 }
 
 .social-logo svg {
