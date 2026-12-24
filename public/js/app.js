@@ -151,7 +151,7 @@
     }
   }
 
-  function showPage(path) {
+  function showPage(path, isInitial) {
     var known = Object.prototype.hasOwnProperty.call(ROUTES, path);
     var nextId = known ? ROUTES[path] : "page-missing";
     var pages = document.querySelectorAll(".page");
@@ -176,7 +176,8 @@
 
     if (!current || reduce) {
       for (i = 0; i < pages.length; i++) pages[i].hidden = pages[i] !== next;
-      window.scrollTo(0, 0);
+      window.dispatchEvent(new Event("resize"));
+      if (!isInitial) window.scrollTo(0, 0);
       settle();
       return;
     }
@@ -190,6 +191,7 @@
     current.classList.add("is-leave");
     next.hidden = false;
     next.classList.add("is-enter");
+    window.dispatchEvent(new Event("resize"));
     window.scrollTo(0, 0);
     window.requestAnimationFrame(function () {
       window.requestAnimationFrame(function () {
@@ -202,7 +204,7 @@
       clearRoute(current);
       clearRoute(next);
       settle();
-    }, 1200);
+    }, 500);
   }
 
   function applyQueryToForm() {
@@ -387,6 +389,40 @@
     },
     { passive: true }
   );
+
+  document.addEventListener("click", function (event) {
+    if (event.defaultPrevented) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var link = event.target.closest("a[href]");
+    if (!link) return;
+    if (link.target && link.target !== "_self") return;
+    if (link.hasAttribute("download")) return;
+    var rawHref = link.getAttribute("href") || "";
+    if (!rawHref || rawHref.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/i.test(rawHref)) return;
+
+    var url;
+    try {
+      url = new URL(rawHref, location.origin);
+    } catch (_) {
+      return;
+    }
+    if (url.origin !== location.origin) return;
+
+    var targetPath = cleanPath(url.pathname);
+    if (!Object.prototype.hasOwnProperty.call(ROUTES, targetPath)) return;
+
+    event.preventDefault();
+    closeNav();
+
+    var currentPath = cleanPath(location.pathname);
+    if (targetPath === currentPath && url.search === location.search) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    history.pushState(null, "", targetPath + url.search + url.hash);
+    showPage(targetPath);
+  });
 
   window.addEventListener("popstate", function () {
     closeNav();
@@ -1100,5 +1136,5 @@
   startJoin();
   startRoles();
   startApply();
-  showPage(pathFromLocation());
+  showPage(pathFromLocation(), true);
 })();
