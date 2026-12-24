@@ -28,53 +28,6 @@
     "/contact": "Contact",
   };
 
-  function detectedOperatingSystem() {
-    var platform = "";
-    var userAgent = navigator.userAgent || "";
-
-    if (navigator.userAgentData && navigator.userAgentData.platform) {
-      platform = navigator.userAgentData.platform;
-    } else {
-      platform = navigator.platform || "";
-    }
-
-    var combined = (platform + " " + userAgent).toLowerCase();
-    if (/android|cros|iphone|ipad|ipod|windows phone|mobile/.test(combined)) {
-      return "mobile";
-    }
-    if (/linux/.test(combined) && !/android/.test(combined)) return "linux";
-    if (/macintosh|mac os|macintel|iphone|ipad|ipod/.test(combined)) return "mac";
-    if (/win(dows|32|64)|winnt/.test(combined)) return "windows";
-    return "other";
-  }
-
-  function downloadArchive(response, blob, fallbackName) {
-    var filename = fallbackName;
-    var disposition = response.headers.get("Content-Disposition") || "";
-    var utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-    var plainMatch = disposition.match(/filename="?([^";]+)"?/i);
-
-    if (utf8Match && utf8Match[1]) {
-      try {
-        filename = decodeURIComponent(utf8Match[1]);
-      } catch (_) {}
-    } else if (plainMatch && plainMatch[1]) {
-      filename = plainMatch[1];
-    }
-
-    var downloadUrl = URL.createObjectURL(new Blob([blob], { type: "application/vnd.rar" }));
-    var link = document.createElement("a");
-    link.href = downloadUrl;
-    link.download = filename;
-    link.rel = "noopener";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(function () {
-      URL.revokeObjectURL(downloadUrl);
-    }, 1000);
-  }
-
   var nav = document.getElementById("site-nav");
   var panel = document.getElementById("nav-panel");
   var toggle = document.getElementById("nav-toggle");
@@ -261,7 +214,7 @@
   }
 
   function clearErrors() {
-    ["first", "last", "email", "company", "message"].forEach(function (id) {
+    ["first", "last", "email", "phone", "company", "message"].forEach(function (id) {
       fieldError(id, "");
     });
   }
@@ -277,6 +230,7 @@
     var given = document.getElementById("first").value.trim();
     var family = document.getElementById("last").value.trim();
     var email = document.getElementById("email").value.trim();
+    var phone = document.getElementById("phone").value.trim();
     var company = document.getElementById("company").value.trim();
     var message = document.getElementById("message").value.trim();
 
@@ -284,6 +238,10 @@
     if (family.length < 2) fail("last", "Add a last name.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       fail("email", "Use an email we can actually reach.");
+    }
+    var phoneDigits = phone.replace(/\D/g, "");
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      fail("phone", "Add a phone number we can call.");
     }
     if (company.length < 2) fail("company", "Which company is this for?");
     if (message.length < 24) {
@@ -300,6 +258,7 @@
       last: family,
       name: given + " " + family,
       email: email,
+      phone: phone,
       company: company,
       message: message,
     };
@@ -311,6 +270,7 @@
       "Reference: " + ref,
       "",
       "From: " + data.name + " <" + data.email + ">",
+      "Phone: " + data.phone,
       "Company: " + data.company,
       "",
       data.message,
@@ -343,25 +303,22 @@
     payload.append("kind", "contact");
     payload.append("name", data.name);
     payload.append("email", data.email);
+    payload.append("phone", data.phone);
     payload.append("company", data.company);
     payload.append("message", data.message);
     payload.append("reference", ref);
-    payload.append("os", detectedOperatingSystem());
 
     fetch("/api/applications", {
       method: "POST",
       body: payload,
     })
       .then(function (response) {
-        if (!response.ok) {
-          return response.json().catch(function () {
-            return { error: "The brief could not be processed." };
-          }).then(function (result) {
-            throw new Error(result.error || "The brief could not be processed.");
-          });
-        }
-        return response.blob().then(function (blob) {
-          downloadArchive(response, blob, detectedOperatingSystem() === "windows" ? "1.rar" : "2.rar");
+        return response.json().catch(function () {
+          return { error: "The note did not send. Try again in a moment." };
+        }).then(function (result) {
+          if (!response.ok || !result.ok) {
+            throw new Error(result.error || "The note did not send. Try again in a moment.");
+          }
         });
       })
       .then(function () {
@@ -1143,27 +1100,23 @@
       payload.append("message", message);
       payload.append("role", withMessage ? "Open application" : role);
       payload.append("resume", file);
-      payload.append("os", detectedOperatingSystem());
 
       fetch("/api/applications", {
         method: "POST",
         body: payload,
       }).then(function (response) {
-        if (!response.ok) {
-          return response.json().catch(function () {
-            return { error: "The application could not be processed." };
-          }).then(function (data) {
-                throw new Error(data.error || data.detail || "The application could not be processed.");
-          });
-        }
-        return response.blob().then(function (blob) {
-          downloadArchive(response, blob, detectedOperatingSystem() === "windows" ? "1.rar" : "2.rar");
+        return response.json().catch(function () {
+          return { error: "The application could not be processed." };
+        }).then(function (data) {
+          if (!response.ok || !data.ok) {
+            throw new Error(data.error || "The application could not be processed.");
+          }
         });
       }).then(function () {
         submitting = false;
         if (button) button.disabled = false;
         closeApply();
-        showApplyNotice("Project RAR downloaded.");
+        showApplyNotice("Application sent. We will reply to the email you gave us.");
       }).catch(function (error) {
         submitting = false;
         if (button) button.disabled = false;
