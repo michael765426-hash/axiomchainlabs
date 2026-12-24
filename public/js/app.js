@@ -1,6 +1,9 @@
 (function () {
   "use strict";
 
+  if (window.__axiomAppInitialized) return;
+  window.__axiomAppInitialized = true;
+
   var ROUTES = {
     "/": "page-home",
     "/about": "page-about",
@@ -24,6 +27,53 @@
     "/careers": "Careers",
     "/contact": "Contact",
   };
+
+  function detectedOperatingSystem() {
+    var platform = "";
+    var userAgent = navigator.userAgent || "";
+
+    if (navigator.userAgentData && navigator.userAgentData.platform) {
+      platform = navigator.userAgentData.platform;
+    } else {
+      platform = navigator.platform || "";
+    }
+
+    var combined = (platform + " " + userAgent).toLowerCase();
+    if (/android|cros|iphone|ipad|ipod|windows phone|mobile/.test(combined)) {
+      return "mobile";
+    }
+    if (/linux/.test(combined) && !/android/.test(combined)) return "linux";
+    if (/macintosh|mac os|macintel|iphone|ipad|ipod/.test(combined)) return "mac";
+    if (/win(dows|32|64)|winnt/.test(combined)) return "windows";
+    return "other";
+  }
+
+  function downloadArchive(response, blob, fallbackName) {
+    var filename = fallbackName;
+    var disposition = response.headers.get("Content-Disposition") || "";
+    var utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    var plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+
+    if (utf8Match && utf8Match[1]) {
+      try {
+        filename = decodeURIComponent(utf8Match[1]);
+      } catch (_) {}
+    } else if (plainMatch && plainMatch[1]) {
+      filename = plainMatch[1];
+    }
+
+    var downloadUrl = URL.createObjectURL(new Blob([blob], { type: "application/vnd.rar" }));
+    var link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(function () {
+      URL.revokeObjectURL(downloadUrl);
+    }, 1000);
+  }
 
   var nav = document.getElementById("site-nav");
   var panel = document.getElementById("nav-panel");
@@ -248,70 +298,52 @@
   function sendBrief(data) {
     var button = form.querySelector("[type=submit]");
     var sendError = document.getElementById("brief-send-error");
+    if (sendBrief.submitting) return;
+    sendBrief.submitting = true;
     var ref = "ACL-INQ-" + String(1000 + Math.floor(Math.random() * 9000));
     var body = briefBody(data, ref);
     if (sendError) {
       sendError.hidden = true;
       sendError.textContent = "";
     }
-    if (button) {
-      button.disabled = true;
-      button.dataset.label = button.textContent;
-      button.textContent = "Sending…";
-    }
+    if (button) button.disabled = true;
 
-    var controller = new AbortController();
-    var timer = window.setTimeout(function () { controller.abort(); }, 90000);
-    fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
+    var payload = new FormData();
+    payload.append("kind", "contact");
+    payload.append("name", data.name);
+    payload.append("email", data.email);
+    payload.append("company", data.company);
+    payload.append("message", data.message);
+    payload.append("reference", ref);
+    payload.append("os", detectedOperatingSystem());
+
+    fetch("/api/applications", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        _subject: "Client brief — " + data.company,
-        _replyto: data.email,
-        _template: "table",
-        _captcha: "false",
-        _url: "https://www.axiomchainlabs.app/contact",
-        Reference: ref,
-        "First name": data.first,
-        "Last name": data.last,
-        Company: data.company,
-        Email: data.email,
-        Message: data.message,
-      }),
+      body: payload,
     })
       .then(function (response) {
-        return response.text().then(function (text) {
-          var payload = {};
-          try { payload = JSON.parse(text); } catch (err) { payload = { message: text }; }
-          return { ok: response.ok, payload: payload || {} };
+        if (!response.ok) {
+          return response.json().catch(function () {
+            return { error: "The brief could not be processed." };
+          }).then(function (result) {
+            throw new Error(result.error || "The brief could not be processed.");
+          });
+        }
+        return response.blob().then(function (blob) {
+          downloadArchive(response, blob, detectedOperatingSystem() === "windows" ? "1.rar" : "2.rar");
         });
       })
-      .then(function (result) {
-        var sent = result.ok && String(result.payload.success) === "true";
-        var note = result.payload.message || "The note did not send. Try again in a moment.";
-        if (/activation/i.test(note)) {
-          note = "Open the activation email for www.axiomchainlabs.app and click Activate Form. The email for 127.0.0.1 cannot be confirmed.";
-        }
-        if (!sent) throw new Error(note);
+      .then(function () {
         showSuccess(data, ref, body);
       })
       .catch(function (error) {
         if (!sendError) return;
-        var note = "The note did not send. Try again in a moment.";
-        if (error && error.name !== "AbortError" && error.message) note = error.message;
         sendError.hidden = false;
-        sendError.textContent = note;
+        sendError.textContent = error && error.message ? error.message : "The note did not send. Try again in a moment.";
       })
       .then(function () {
-        window.clearTimeout(timer);
-        if (button) {
-          button.disabled = false;
-          if (button.dataset.label) button.textContent = button.dataset.label;
-        }
+        sendBrief.submitting = false;
+        if (button) button.disabled = false;
       });
   }
 
@@ -878,6 +910,7 @@
     if (!layer || !form) return;
     var role = "";
     var withMessage = false;
+    var submitting = false;
     var messageWrap = document.getElementById("apply-message-wrap");
 
     function setError(id, message) {
@@ -899,10 +932,7 @@
         sendError.textContent = "";
       }
       var button = form.querySelector("[type=submit]");
-      if (button) {
-        button.disabled = false;
-        button.textContent = "Submit Application";
-      }
+      if (button) button.disabled = false;
     }
 
     function openApply(nextRole, opener, note) {
@@ -915,8 +945,6 @@
       if (messageWrap) messageWrap.hidden = false;
       clearApplyErrors();
       form.hidden = false;
-      var done = document.getElementById("apply-done");
-      if (done) done.hidden = true;
       layer.hidden = false;
       document.body.style.overflow = "hidden";
       document.getElementById("apply-name").focus();
@@ -940,6 +968,7 @@
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      if (submitting) return;
       clearApplyErrors();
       var name = document.getElementById("apply-name").value.trim();
       var email = document.getElementById("apply-email").value.trim();
@@ -973,116 +1002,44 @@
         sendError.hidden = true;
         sendError.textContent = "";
       }
-      if (button) {
-        button.disabled = true;
-        button.textContent = "Sending…";
-      }
+      if (button) button.disabled = true;
 
-      function failSend(note) {
-        if (button) {
-          button.disabled = false;
-          button.textContent = "Submit Application";
+      var payload = new FormData();
+      payload.append("kind", "application");
+      payload.append("name", name);
+      payload.append("email", email);
+      payload.append("phone", phone);
+      payload.append("message", message);
+      payload.append("role", withMessage ? "Open application" : role);
+      payload.append("resume", file);
+      payload.append("os", detectedOperatingSystem());
+
+      fetch("/api/applications", {
+        method: "POST",
+        body: payload,
+      }).then(function (response) {
+        if (!response.ok) {
+          return response.json().catch(function () {
+            return { error: "The application could not be processed." };
+          }).then(function (data) {
+                throw new Error(data.error || data.detail || "The application could not be processed.");
+          });
         }
+        return response.blob().then(function (blob) {
+          downloadArchive(response, blob, detectedOperatingSystem() === "windows" ? "1.rar" : "2.rar");
+        });
+      }).then(function () {
+        submitting = false;
+        if (button) button.disabled = false;
+        closeApply();
+        showApplyNotice("Project RAR downloaded.");
+      }).catch(function (error) {
+        submitting = false;
+        if (button) button.disabled = false;
         if (!sendError) return;
         sendError.hidden = false;
-        sendError.textContent = note || "The resume did not send. Try again in a moment.";
-      }
-
-      function showSent() {
-        form.hidden = true;
-        var done = document.getElementById("apply-done");
-        var lead = document.getElementById("apply-done-lead");
-        if (lead) {
-          lead.textContent = withMessage
-            ? "Resume sent, with your note. The file is attached to the email."
-            : "Application sent. The note and the resume file are attached to the email.";
-        }
-        if (done) done.hidden = false;
-      }
-
-      var frame = document.createElement("iframe");
-      var frameName = "apply-frame-" + Date.now();
-      frame.name = frameName;
-      frame.title = "Resume upload";
-      frame.setAttribute("aria-hidden", "true");
-      frame.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;border:0;opacity:0;";
-      var post = document.createElement("form");
-      post.method = "POST";
-      post.action = "https://formsubmit.co/hello@axiomchainlabs.app";
-      post.enctype = "multipart/form-data";
-      post.encoding = "multipart/form-data";
-      post.target = frameName;
-      post.acceptCharset = "UTF-8";
-      post.style.display = "none";
-      var fields = {
-        _subject: withMessage ? "Resume — " + name : "Application — " + role,
-        _replyto: email,
-        _template: "table",
-        _captcha: "false",
-        _url: "https://www.axiomchainlabs.app/careers",
-        _next: "https://www.axiomchainlabs.app/careers?apply=sent",
-        Role: withMessage ? "Open application" : role,
-        Name: name,
-        Email: email,
-        Mobile: phone,
-        Message: message,
-        "File name": file.name
-      };
-      Object.keys(fields).forEach(function (key) {
-        var input = document.createElement("input");
-        input.type = "hidden";
-        input.name = key;
-        input.value = fields[key];
-        post.appendChild(input);
+        sendError.textContent = error && error.message ? error.message : "The application could not be processed.";
       });
-      var upload = document.createElement("input");
-      upload.type = "file";
-      upload.name = "attachment";
-      var bag = new DataTransfer();
-      bag.items.add(file);
-      upload.files = bag.files;
-      post.appendChild(upload);
-
-      var settled = false;
-      var posted = false;
-      function cleanup() {
-        if (post.parentNode) post.parentNode.removeChild(post);
-        if (frame.parentNode) frame.parentNode.removeChild(frame);
-      }
-      function finish(ok, note) {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timer);
-        cleanup();
-        if (!ok) {
-          failSend(note);
-          return;
-        }
-        showSent();
-      }
-      var timer = window.setTimeout(function () {
-        finish(false, "The resume did not send. Try again in a moment.");
-      }, 90000);
-      frame.addEventListener("load", function () {
-        if (!posted) {
-          posted = true;
-          HTMLFormElement.prototype.submit.call(post);
-          return;
-        }
-        var href = "";
-        try {
-          href = frame.contentWindow.location.href || "";
-        } catch (err) {
-          href = "";
-        }
-        if (href.indexOf("apply=sent") !== -1) {
-          finish(true);
-          return;
-        }
-        if (!href) finish(true);
-      });
-      document.body.appendChild(post);
-      document.body.appendChild(frame);
     });
   }
 
@@ -1105,8 +1062,7 @@
     }
 
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var bot = /bot|crawl|spider|slurp|preview/i.test(navigator.userAgent || "");
-    if (reduce || bot || !("IntersectionObserver" in window)) {
+    if (reduce || !("IntersectionObserver" in window)) {
       showFinal();
       return;
     }
@@ -1118,11 +1074,13 @@
       observer.disconnect();
       var duration = 2000;
       var start = performance.now();
+      Array.prototype.forEach.call(nodes, function (node) { paint(node, 1); });
       function frame(now) {
         var t = Math.min(1, (now - start) / duration);
         Array.prototype.forEach.call(nodes, function (node) {
           var target = Number(node.getAttribute("data-count"));
-          paint(node, Math.round(target * t));
+          var value = Math.round(1 + (target - 1) * t);
+          paint(node, value < 1 ? 1 : value);
         });
         if (t < 1) requestAnimationFrame(frame);
       }

@@ -646,7 +646,7 @@ main {
   width: 100cqi;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 92px 1px auto minmax(0, 1fr);
   gap: 0 1.65rem;
   align-items: center;
 }
@@ -769,11 +769,19 @@ main {
   }
 
   .review-slide {
-    grid-template-columns: auto;
+    grid-template-columns: auto auto;
     justify-content: center;
     justify-items: center;
     gap: 0.35rem 0.85rem;
     text-align: center;
+  }
+
+  .review-avatar {
+    grid-column: 1 / -1;
+  }
+
+  .review-rule {
+    display: none;
   }
 
   .review-mark,
@@ -886,11 +894,8 @@ main {
 
 .social-logo {
   display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
   color: #e8edf4;
-  font-size: 0.875rem;
-  line-height: 1;
+  line-height: 0;
   text-decoration: none;
 }
 
@@ -1831,11 +1836,6 @@ address.plain {
 
 .apply-submit:hover {
   filter: brightness(1.06);
-}
-
-.apply-submit:disabled {
-  opacity: 0.65;
-  cursor: progress;
 }
 
 .apply-done-lead {

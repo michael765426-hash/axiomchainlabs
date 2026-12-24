@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/about", "destination": "/index.html" },
-    { "source": "/production", "destination": "/index.html" },
-    { "source": "/careers", "destination": "/index.html" },
-    { "source": "/contact", "destination": "/index.html" }
-  ]
-}
