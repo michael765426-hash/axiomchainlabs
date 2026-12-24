@@ -297,7 +297,11 @@
       sendError.hidden = true;
       sendError.textContent = "";
     }
-    if (button) button.disabled = true;
+    if (button) {
+      button.disabled = true;
+      button.dataset.label = button.textContent;
+      button.textContent = "Sending…";
+    }
 
     fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
       method: "POST",
@@ -338,7 +342,10 @@
       })
       .then(function () {
         sendBrief.submitting = false;
-        if (button) button.disabled = false;
+        if (button) {
+          button.disabled = false;
+          if (button.dataset.label) button.textContent = button.dataset.label;
+        }
       });
   }
 
@@ -1097,7 +1104,11 @@
         sendError.hidden = true;
         sendError.textContent = "";
       }
-      if (button) button.disabled = true;
+      if (button) {
+        button.disabled = true;
+        button.dataset.label = button.textContent;
+        button.textContent = "Sending…";
+      }
 
       // Sent in the background with the resume attached. FormSubmit's AJAX
       // endpoint accepts the file and answers with JSON, so the page can tell
@@ -1118,7 +1129,7 @@
       var controller = typeof AbortController === "function" ? new AbortController() : null;
       var timer = window.setTimeout(function () {
         if (controller) controller.abort();
-      }, 60000);
+      }, 180000);
 
       fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
         method: "POST",
@@ -1139,13 +1150,19 @@
         })
         .then(function () {
           submitting = false;
-          if (button) button.disabled = false;
+          if (button) {
+            button.disabled = false;
+            if (button.dataset.label) button.textContent = button.dataset.label;
+          }
           closeApply();
           showApplyNotice("Application sent. We will reply to the email you gave us.");
         })
         .catch(function (error) {
           submitting = false;
-          if (button) button.disabled = false;
+          if (button) {
+            button.disabled = false;
+            if (button.dataset.label) button.textContent = button.dataset.label;
+          }
           if (!sendError) return;
           sendError.hidden = false;
           var aborted = error && error.name === "AbortError";
