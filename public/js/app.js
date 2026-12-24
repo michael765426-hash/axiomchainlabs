@@ -1138,7 +1138,6 @@
       var fileNext = fileInput.nextSibling;
       fileInput.name = "attachment";
       post.appendChild(fileInput);
-      document.body.appendChild(frame);
       document.body.appendChild(post);
 
       var settled = false;
@@ -1194,6 +1193,8 @@
         }
         finish(true);
       });
+      // Added after the load listener, so the iframe's first load is never missed.
+      document.body.appendChild(frame);
     });
   }
 

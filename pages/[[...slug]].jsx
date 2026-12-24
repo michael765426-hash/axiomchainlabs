@@ -27,7 +27,7 @@ export default function AxiomChainLabs({ body, title }) {
         />
       </Head>
       <div dangerouslySetInnerHTML={{ __html: body }} />
-      <Script src="/js/app.js?v=57" strategy="afterInteractive" />
+      <Script src="/js/app.js?v=58" strategy="afterInteractive" />
     </>
   );
 }
