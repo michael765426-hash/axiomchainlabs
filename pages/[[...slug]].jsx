@@ -48,13 +48,13 @@ export async function getStaticPaths() {
 
 // One link per open role: /careers/<slug> opens the careers page on that role.
 const ROLES = {
-  "smart-contract-engineer": "Smart Contract Engineer",
-  "frontend-engineer": "Frontend Engineer",
-  "backend-engineer": "Backend Engineer",
-  "rust-engineer": "Rust Engineer",
-  "devops-engineer": "DevOps Engineer",
-  "ui-ux-designer": "UI/UX Designer",
-  "marketing-manager": "Marketing Manager",
+  "smart-contract-engineer-6070": "Smart Contract Engineer",
+  "frontend-engineer-7925": "Frontend Engineer",
+  "backend-engineer-3638": "Backend Engineer",
+  "rust-engineer-3830": "Rust Engineer",
+  "devops-engineer-1155": "DevOps Engineer",
+  "ui-ux-designer-8127": "UI/UX Designer",
+  "marketing-manager-8748": "Marketing Manager",
 };
 
 const ROUTES = {
