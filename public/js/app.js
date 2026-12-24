@@ -1110,9 +1110,10 @@
         button.textContent = "Sending…";
       }
 
-      // Sent in the background with the resume attached. FormSubmit's AJAX
-      // endpoint accepts the file and answers with JSON, so the page can tell
-      // whether the application really went out.
+      // Sent in the background with the resume attached. FormSubmit only
+      // attaches uploaded files when the post goes to its standard endpoint;
+      // the /ajax/ endpoint delivers the text fields and drops the file.
+      // The standard endpoint answers with an HTML page, read below.
       submitting = true;
       var payload = new FormData();
       payload.append("_subject", withMessage ? "Resume — " + name : "Application — " + role);
@@ -1124,6 +1125,7 @@
       payload.append("Email", email);
       payload.append("Mobile", phone);
       payload.append("Message", message);
+      payload.append("Resume file", file.name);
       payload.append("attachment", file, file.name);
 
       var controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -1131,19 +1133,20 @@
         if (controller) controller.abort();
       }, 180000);
 
-      fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
+      fetch("https://formsubmit.co/hello@axiomchainlabs.app", {
         method: "POST",
-        headers: { Accept: "application/json" },
         body: payload,
         signal: controller ? controller.signal : undefined,
       })
         .then(function (response) {
-          return response.json().catch(function () {
-            return {};
-          }).then(function (data) {
-            if (!response.ok || String(data.success) !== "true") {
-              var note = data.message || "The application did not send. Try again in a moment.";
-              if (/activation/i.test(note)) note = "The desk has not confirmed this form yet. Try again shortly.";
+          return response.text().catch(function () {
+            return "";
+          }).then(function (html) {
+            // The confirmation page also contains unrelated text, so success is
+            // checked first and activation only when the form was refused.
+            if (!response.ok || !/submitted successfully/i.test(html)) {
+              var note = "The application did not send. Try again in a moment.";
+              if (/needs activation/i.test(html)) note = "The desk has not confirmed this form yet. Try again shortly.";
               throw new Error(note);
             }
           });

@@ -1397,7 +1397,7 @@
     <div class="apply-card" role="dialog" aria-modal="true" aria-labelledby="apply-title">
       <button class="apply-x" type="button" data-apply-close aria-label="Close">&times;</button>
       <h2 class="apply-title" id="apply-title">Apply for this role</h2>
-      <form id="apply-form" novalidate>
+      <form id="apply-form" enctype="multipart/form-data" novalidate>
         <label class="sr-only" for="apply-name">Full Name</label>
         <input class="apply-input" id="apply-name" name="name" type="text" autocomplete="name" placeholder="Full Name" required>
         <p class="apply-error" id="apply-name-error" hidden></p>
