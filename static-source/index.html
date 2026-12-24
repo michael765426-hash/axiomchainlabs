@@ -305,65 +305,220 @@
         </div>
       </section>
 
-      <section class="border-t border-white/10" aria-labelledby="field-heading">
+      <section class="field-logs border-t border-b border-white/10" aria-labelledby="field-heading">
         <div class="mx-auto w-full max-w-page px-5 py-16 sm:px-8 sm:py-24">
-          <p class="mono text-[11px] uppercase tracking-[0.18em] text-brass">Engagement logs</p>
-          <h2 id="field-heading" class="serif mt-3 max-w-2xl text-4xl text-silver sm:text-5xl">Notes from the field.</h2>
-          <p class="measure mt-5 text-mute">
-            Institutional clients rarely allow vendors to publish their names or link to private financial contracts.
-            These logs are anonymized and written the way we keep them internally: the constraint, the decision, and the measured result.
-          </p>
+          <div class="field-head">
+            <div>
+              <p class="mono text-[11px] uppercase tracking-[0.18em] text-brass">Engagement logs</p>
+              <h2 id="field-heading" class="serif mt-3 max-w-2xl text-4xl text-silver sm:text-5xl">Notes from the field.</h2>
+            </div>
+            <p class="field-lead text-mute">
+              Institutional clients rarely allow vendors to publish their names or link to private financial contracts.
+              These logs are anonymized and written the way we keep them internally: the constraint, the decision, and the measured result.
+            </p>
+          </div>
 
-          <div class="log mt-12" data-logs>
+          <div class="log mt-10" data-logs>
+            <div class="log-tabs" role="tablist" aria-label="Select engagement log">
+              <button class="log-tab is-on" type="button" role="tab" aria-selected="true" data-log-tab="0">
+                <span class="log-tab-code">ACL-24 · 2025</span>
+                <span class="log-tab-name">Trade Finance Receivables</span>
+              </button>
+              <button class="log-tab" type="button" role="tab" aria-selected="false" data-log-tab="1">
+                <span class="log-tab-code">ACL-29 · 2026</span>
+                <span class="log-tab-name">Fund Share Register</span>
+              </button>
+              <button class="log-tab" type="button" role="tab" aria-selected="false" data-log-tab="2">
+                <span class="log-tab-code">ACL-33 · 2026</span>
+                <span class="log-tab-name">Multi-Chain Payouts</span>
+              </button>
+              <button class="log-tab" type="button" role="tab" aria-selected="false" data-log-tab="3">
+                <span class="log-tab-code">ACL-34 · 2026</span>
+                <span class="log-tab-name">Tokenized Treasury Repo</span>
+              </button>
+            </div>
+
             <div class="log-viewport">
               <div class="log-frame">
-              <article class="log-slide is-on" data-log>
-                <div class="log-meta">
-                  <p class="mono text-xs text-brass">ACL-24 · 2025</p>
-                  <p class="log-tag">Trade finance receivables · Lender (NDA)</p>
+              <article class="log-slide is-on" data-log aria-roledescription="slide" aria-label="1 of 4">
+                <aside class="log-side">
+                  <div class="log-side-top">
+                    <div>
+                      <p class="log-code">ACL-24</p>
+                      <p class="log-year">2025</p>
+                    </div>
+                    <span class="log-status"><span class="log-status-dot" aria-hidden="true"></span>NDA · Shipped</span>
+                  </div>
+                  <dl class="log-facts">
+                    <div><dt>Asset class</dt><dd>Trade finance receivables</dd></div>
+                    <div><dt>Counterparty</dt><dd>Institutional lender (NDA)</dd></div>
+                  </dl>
+                  <div class="log-metrics">
+                    <div class="log-metric"><p class="log-metric-value">Weekly &rarr; Nightly</p><p class="log-metric-label">Ledger reconciliation, automated</p></div>
+                    <div class="log-metric"><p class="log-metric-value">0</p><p class="log-metric-label">Orphaned receivables across 6 months</p></div>
+                  </div>
+                </aside>
+                <div class="log-main">
+                  <h3 class="log-title">Receivable tokens that can be amended without losing history</h3>
+                  <div class="log-blocks">
+                    <div class="log-block">
+                      <p class="log-label log-label-brass">01 · The constraint</p>
+                      <p class="log-text">Buyers amend invoices after they are issued: a quantity changes, a due date moves. A standard token treats the asset as fixed, so every amendment meant burning and re-minting, and the lender’s audit trail broke each time.</p>
+                    </div>
+                    <div class="log-block log-block-teal">
+                      <p class="log-label">02 · Architecture &amp; measured result</p>
+                      <p class="log-text">We modelled each receivable as a versioned record. An amendment writes a new version that points at the one it replaces, and only the latest version can be transferred. Reconciliation against the lender’s ledger went from a weekly manual job to an automated nightly check, with zero orphaned receivables across six months in production.</p>
+                    </div>
+                  </div>
+                  <div class="log-foot">
+                    <p class="log-foot-label">Stack &amp; review</p>
+                    <ul class="log-stack" aria-label="Stack">
+                      <li>Rust</li>
+                      <li>Solana</li>
+                      <li>Go indexer</li>
+                      <li>PostgreSQL</li>
+                    </ul>
+                  </div>
                 </div>
-                <h3 class="log-title">Receivable tokens that can be amended without losing history</h3>
-                <p class="log-text">Buyers amend invoices after they are issued: a quantity changes, a due date moves. A standard token treats the asset as fixed, so every amendment meant burning and re-minting, and the lender’s audit trail broke each time.</p>
-                <p class="log-text">We modelled each receivable as a versioned record. An amendment writes a new version that points at the one it replaces, and only the latest version can be transferred. Reconciliation against the lender’s ledger went from a weekly manual job to an automated nightly check, with zero orphaned receivables across six months in production.</p>
-                <p class="log-stack mono">Rust · Solana · Go indexer · PostgreSQL</p>
               </article>
-              <article class="log-slide" data-log>
-                <div class="log-meta">
-                  <p class="mono text-xs text-brass">ACL-29 · 2026</p>
-                  <p class="log-tag">Fund share register · Asset manager (NDA)</p>
+              <article class="log-slide" data-log aria-roledescription="slide" aria-label="2 of 4">
+                <aside class="log-side">
+                  <div class="log-side-top">
+                    <div>
+                      <p class="log-code">ACL-29</p>
+                      <p class="log-year">2026</p>
+                    </div>
+                    <span class="log-status"><span class="log-status-dot" aria-hidden="true"></span>NDA · Shipped</span>
+                  </div>
+                  <dl class="log-facts">
+                    <div><dt>Asset class</dt><dd>Fund share register</dd></div>
+                    <div><dt>Counterparty</dt><dd>Asset manager (NDA)</dd></div>
+                  </dl>
+                  <div class="log-metrics">
+                    <div class="log-metric"><p class="log-metric-value">3 days &rarr; Same day</p><p class="log-metric-label">Redemption settlement window</p></div>
+                    <div class="log-metric"><p class="log-metric-value">&minus;38%</p><p class="log-metric-label">Gas cost per share transfer</p></div>
+                  </div>
+                </aside>
+                <div class="log-main">
+                  <h3 class="log-title">Partial redemptions while the NAV feed is paused</h3>
+                  <div class="log-blocks">
+                    <div class="log-block">
+                      <p class="log-label log-label-brass">01 · The constraint</p>
+                      <p class="log-text">The administrator’s NAV feed can be paused for review, and the off-the-shelf share token assumed it never was. Redemptions requested during a pause had to be accepted, queued at the last signed NAV, and never allow a holder to redeem more than their pro-rata share.</p>
+                    </div>
+                    <div class="log-block log-block-teal">
+                      <p class="log-label">02 · Architecture &amp; measured result</p>
+                      <p class="log-text">We built epoch-based redemption queues that settle against a signed NAV once the feed resumes, with a multisig override for the administrator. Redemption settlement moved from three business days to same day, and a storage-layout rewrite cut gas per transfer by 38%.</p>
+                    </div>
+                  </div>
+                  <div class="log-foot">
+                    <p class="log-foot-label">Stack &amp; review</p>
+                    <ul class="log-stack" aria-label="Stack">
+                      <li>Solidity</li>
+                      <li>Ethereum</li>
+                      <li>Foundry invariant tests</li>
+                      <li>External audit</li>
+                    </ul>
+                  </div>
                 </div>
-                <h3 class="log-title">Partial redemptions while the NAV feed is paused</h3>
-                <p class="log-text">The administrator’s NAV feed can be paused for review, and the off-the-shelf share token assumed it never was. Redemptions requested during a pause had to be accepted, queued at the last signed NAV, and never allow a holder to redeem more than their pro-rata share.</p>
-                <p class="log-text">We built epoch-based redemption queues that settle against a signed NAV once the feed resumes, with a multisig override for the administrator. Redemption settlement moved from three business days to same day, and a storage-layout rewrite cut gas per transfer by 38%.</p>
-                <p class="log-stack mono">Solidity · Ethereum · Foundry invariant tests · External audit</p>
               </article>
-              <article class="log-slide" data-log>
-                <div class="log-meta">
-                  <p class="mono text-xs text-brass">ACL-33 · 2026</p>
-                  <p class="log-tag">Stablecoin payouts · Payments company (NDA)</p>
+              <article class="log-slide" data-log aria-roledescription="slide" aria-label="3 of 4">
+                <aside class="log-side">
+                  <div class="log-side-top">
+                    <div>
+                      <p class="log-code">ACL-33</p>
+                      <p class="log-year">2026</p>
+                    </div>
+                    <span class="log-status"><span class="log-status-dot" aria-hidden="true"></span>NDA · Shipped</span>
+                  </div>
+                  <dl class="log-facts">
+                    <div><dt>Asset class</dt><dd>Stablecoin payouts</dd></div>
+                    <div><dt>Counterparty</dt><dd>Payments company (NDA)</dd></div>
+                  </dl>
+                  <div class="log-metrics">
+                    <div class="log-metric"><p class="log-metric-value">0</p><p class="log-metric-label">Duplicate payouts in 6 months</p></div>
+                    <div class="log-metric"><p class="log-metric-value">99.98%</p><p class="log-metric-label">Relayer availability</p></div>
+                  </div>
+                </aside>
+                <div class="log-main">
+                  <h3 class="log-title">One approval trail for payouts across two chains</h3>
+                  <div class="log-blocks">
+                    <div class="log-block">
+                      <p class="log-label log-label-brass">01 · The constraint</p>
+                      <p class="log-text">Operations needed to send stablecoin payouts on Base and Arbitrum with dual approval and counterparty data attached to every transfer. The failure they feared most was a retried payout that paid twice.</p>
+                    </div>
+                    <div class="log-block log-block-teal">
+                      <p class="log-label">02 · Architecture &amp; measured result</p>
+                      <p class="log-text">Each payout is a signed instruction with an idempotency key. The relayer is retry-safe, and hardware-wallet approval is required on both approver roles. There were no duplicate payouts in six months of production, and the relayer held 99.98% uptime through two RPC provider outages.</p>
+                    </div>
+                  </div>
+                  <div class="log-foot">
+                    <p class="log-foot-label">Stack &amp; review</p>
+                    <ul class="log-stack" aria-label="Stack">
+                      <li>TypeScript</li>
+                      <li>Go</li>
+                      <li>Base</li>
+                      <li>Arbitrum</li>
+                      <li>Hardware wallets</li>
+                    </ul>
+                  </div>
                 </div>
-                <h3 class="log-title">One approval trail for payouts across two chains</h3>
-                <p class="log-text">Operations needed to send stablecoin payouts on Base and Arbitrum with dual approval and counterparty data attached to every transfer. The failure they feared most was a retried payout that paid twice.</p>
-                <p class="log-text">Each payout is a signed instruction with an idempotency key. The relayer is retry-safe, and hardware-wallet approval is required on both approver roles. There were no duplicate payouts in six months of production, and the relayer held 99.98% uptime through two RPC provider outages.</p>
-                <p class="log-stack mono">TypeScript · Go · Base · Arbitrum · Hardware wallets</p>
               </article>
-              <article class="log-slide" data-log>
-                <div class="log-meta">
-                  <p class="mono text-xs text-brass">ACL-34 · 2026</p>
-                  <p class="log-tag">Tokenized treasury repo · Institutional desk (NDA)</p>
+              <article class="log-slide" data-log aria-roledescription="slide" aria-label="4 of 4">
+                <aside class="log-side">
+                  <div class="log-side-top">
+                    <div>
+                      <p class="log-code">ACL-34</p>
+                      <p class="log-year">2026</p>
+                    </div>
+                    <span class="log-status"><span class="log-status-dot" aria-hidden="true"></span>NDA · Shipped</span>
+                  </div>
+                  <dl class="log-facts">
+                    <div><dt>Asset class</dt><dd>Tokenized treasury repo</dd></div>
+                    <div><dt>Counterparty</dt><dd>Institutional desk (NDA)</dd></div>
+                  </dl>
+                  <div class="log-metrics">
+                    <div class="log-metric"><p class="log-metric-value">T+1 &rarr; &lt;15s</p><p class="log-metric-label">Intraday repo settlement</p></div>
+                    <div class="log-metric"><p class="log-metric-value">$40M+</p><p class="log-metric-label">Volume, zero failed compliance checks</p></div>
+                  </div>
+                </aside>
+                <div class="log-main">
+                  <h3 class="log-title">Custom settlement logic for off-hours collateral swaps</h3>
+                  <div class="log-blocks">
+                    <div class="log-block">
+                      <p class="log-label log-label-brass">01 · The constraint</p>
+                      <p class="log-text">A fixed-income desk needed to settle intraday repo transactions without waiting for traditional banking windows, while enforcing strict KYC/AML transfer rules. Standard ERC-20 wrappers failed because compliance checks had to validate both counterparty status and jurisdiction-specific holding limits in a single atomic transaction.</p>
+                    </div>
+                    <div class="log-block log-block-teal">
+                      <p class="log-label">02 · Architecture &amp; measured result</p>
+                      <p class="log-text">We engineered a custom permissioned vault with on-chain rule verification and a deterministic fallback if the external compliance oracle stalled. Settlement times dropped from T+1 to under 15 seconds, with zero failed compliance checks across $40M+ in volume.</p>
+                    </div>
+                  </div>
+                  <div class="log-foot">
+                    <p class="log-foot-label">Stack &amp; review</p>
+                    <ul class="log-stack" aria-label="Stack">
+                      <li>Solidity</li>
+                      <li>Base</li>
+                      <li>Chainlink</li>
+                      <li>Audited by an external tier-1 firm</li>
+                    </ul>
+                  </div>
                 </div>
-                <h3 class="log-title">Custom settlement logic for off-hours collateral swaps</h3>
-                <p class="log-text">A fixed-income desk needed to settle intraday repo transactions without waiting for traditional banking windows, while enforcing strict KYC/AML transfer rules. Standard ERC-20 wrappers failed because compliance checks had to validate both counterparty status and jurisdiction-specific holding limits in a single atomic transaction.</p>
-                <p class="log-text">We engineered a custom permissioned vault with on-chain rule verification and a deterministic fallback if the external compliance oracle stalled. Settlement times dropped from T+1 to under 15 seconds, with zero failed compliance checks across $40M+ in volume.</p>
-                <p class="log-stack mono">Solidity · Base · Chainlink · Audited by an external tier-1 firm</p>
               </article>
               </div>
             </div>
-            <div class="review-dots" role="tablist" aria-label="Engagement logs">
-              <button class="review-dot is-on" type="button" role="tab" aria-selected="true" aria-label="Log 1" data-log-dot="0">1</button>
-              <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 2" data-log-dot="1">2</button>
-              <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 3" data-log-dot="2">3</button>
-              <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 4" data-log-dot="3">4</button>
+            <div class="log-controls">
+              <p class="log-count mono" aria-live="polite"><span data-slider-count>01</span> / 04</p>
+              <div class="review-dots log-dots" role="tablist" aria-label="Engagement logs">
+                <button class="review-dot is-on" type="button" role="tab" aria-selected="true" aria-label="Log 1" data-log-dot="0">1</button>
+                <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 2" data-log-dot="1">2</button>
+                <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 3" data-log-dot="2">3</button>
+                <button class="review-dot" type="button" role="tab" aria-selected="false" aria-label="Log 4" data-log-dot="3">4</button>
+              </div>
+              <div class="log-arrows">
+                <button class="log-arrow" type="button" data-review-prev aria-label="Previous log">&larr;</button>
+                <button class="log-arrow" type="button" data-review-next aria-label="Next log">&rarr;</button>
+              </div>
             </div>
           </div>
         </div>

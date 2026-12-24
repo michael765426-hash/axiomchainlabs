@@ -496,6 +496,7 @@
     var frame = root.querySelector(cfg.frame);
     var slides = root.querySelectorAll(cfg.slide);
     var dots = root.querySelectorAll(cfg.dot);
+    var tabs = cfg.tab ? root.querySelectorAll(cfg.tab) : [];
     var index = 0;
     var timer = null;
     var drag = null;
@@ -514,9 +515,17 @@
         var on = i === index;
         slides[i].classList.toggle("is-on", on);
         slides[i].setAttribute("aria-hidden", on ? "false" : "true");
-        dots[i].classList.toggle("is-on", on);
-        dots[i].setAttribute("aria-selected", on ? "true" : "false");
+        if (dots[i]) {
+          dots[i].classList.toggle("is-on", on);
+          dots[i].setAttribute("aria-selected", on ? "true" : "false");
+        }
+        if (tabs[i]) {
+          tabs[i].classList.toggle("is-on", on);
+          tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+        }
       }
+      var count = root.querySelector("[data-slider-count]");
+      if (count) count.textContent = String(index + 1).padStart(2, "0");
       move(0, true);
     }
 
@@ -592,6 +601,12 @@
     for (var d = 0; d < dots.length; d++) {
       dots[d].addEventListener("click", function () {
         show(Number(this.getAttribute(cfg.dotAttr)));
+        queue();
+      });
+    }
+    for (var t = 0; t < tabs.length; t++) {
+      tabs[t].addEventListener("click", function () {
+        show(Number(this.getAttribute(cfg.tabAttr)));
         queue();
       });
     }
@@ -1134,6 +1149,8 @@
     slide: "[data-log]",
     dot: "[data-log-dot]",
     dotAttr: "data-log-dot",
+    tab: "[data-log-tab]",
+    tabAttr: "data-log-tab",
     auto: false
   });
   startOffers();
