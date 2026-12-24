@@ -217,7 +217,9 @@ main {
 }
 
 @media (max-width: 860px) {
-  .nav-panel {
+  .nav-panel,
+  .nav-panel.is-open {
+    display: flex;
     position: absolute;
     left: 0;
     right: 0;
@@ -227,6 +229,25 @@ main {
     padding: 0.4rem 1.25rem 1.1rem;
     background: #0b0f19;
     border-bottom: 1px solid var(--line);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition:
+      opacity 0.28s cubic-bezier(0.2, 0, 0, 1),
+      transform 0.28s cubic-bezier(0.2, 0, 0, 1),
+      visibility 0s linear 0.28s;
+  }
+
+  .nav-panel.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+    transition:
+      opacity 0.28s cubic-bezier(0.2, 0, 0, 1),
+      transform 0.28s cubic-bezier(0.2, 0, 0, 1),
+      visibility 0s;
   }
 
   .nav-panel .nav-link {
@@ -264,6 +285,11 @@ main {
     background: transparent;
     border: 0;
     padding: 0;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    transition: none;
   }
 
   .nav-cta {
@@ -286,11 +312,13 @@ main {
   position: relative;
 }
 
+/* Page change: the old page eases out, then the new one settles in a little
+   later. Slow, small movement, close to a native app transition. */
 .page.is-leave {
   pointer-events: none;
   background: var(--ink);
   opacity: 1;
-  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.34s cubic-bezier(0.4, 0, 1, 1);
 }
 
 .page.is-leave.is-out {
@@ -299,21 +327,27 @@ main {
 
 .page.is-enter {
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(6px);
 }
 
 .page.is-enter.is-in {
   opacity: 1;
   transform: translateY(0);
   transition:
-    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.62s cubic-bezier(0.2, 0, 0, 1) 0.12s,
+    transform 0.62s cubic-bezier(0.2, 0, 0, 1) 0.12s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .page.is-leave,
   .page.is-enter,
   .page.is-enter.is-in {
+    transform: none;
+    transition: none;
+  }
+
+  .nav-panel,
+  .nav-panel.is-open {
     transform: none;
     transition: none;
   }
@@ -795,9 +829,22 @@ main {
   margin-bottom: 1rem;
 }
 
+/* Two columns on small screens: a lone tab on the last row sits in the center. */
+.log-tabs .log-tab:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc((100% - 0.6rem) / 2);
+}
+
 @media (min-width: 900px) {
   .log-tabs {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .log-tabs .log-tab:last-child:nth-child(odd) {
+    grid-column: auto;
+    justify-self: stretch;
+    width: auto;
   }
 }
 
@@ -2233,7 +2280,9 @@ address.plain {
   position: relative;
   width: min(28rem, 100%);
   max-height: calc(100vh - 2.5rem);
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 2.1rem 1.7rem 1.7rem;
   border-radius: 10px;
   background: #f7f8fb;
@@ -2315,16 +2364,23 @@ address.plain {
 }
 
 .apply-file-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
   margin-top: 0.15rem;
 }
 
 .apply-file-row input {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 1px;
   height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
 }
@@ -2348,8 +2404,19 @@ address.plain {
 }
 
 #apply-file-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #5c6b80;
   font-size: 0.92rem;
+}
+
+.apply-input,
+.apply-submit,
+.apply-choose {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 .apply-hint,

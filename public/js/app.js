@@ -186,7 +186,7 @@
       clearRoute(current);
       clearRoute(next);
       settle();
-    }, 500);
+    }, 780);
   }
 
   function applyQueryToForm() {
@@ -1099,41 +1099,100 @@
       }
       if (button) button.disabled = true;
 
-      var payload = new FormData();
-      payload.append("_subject", withMessage ? "Resume — " + name : "Application — " + role);
-      payload.append("_replyto", email);
-      payload.append("_template", "table");
-      payload.append("_captcha", "false");
-      payload.append("Role", withMessage ? "Open application" : role);
-      payload.append("Name", name);
-      payload.append("Email", email);
-      payload.append("Mobile", phone);
-      payload.append("Message", message);
-      payload.append("attachment", file);
+      // FormSubmit only accepts file uploads from a real multipart form post,
+      // not from the AJAX endpoint. The form posts into a hidden iframe so the
+      // page stays put and the resume arrives as an email attachment.
+      submitting = true;
+      var frame = document.createElement("iframe");
+      var frameName = "apply-frame-" + Date.now();
+      frame.name = frameName;
+      frame.title = "Resume upload";
+      frame.setAttribute("aria-hidden", "true");
+      frame.style.cssText = "position:fixed;left:-9999px;width:1px;height:1px;border:0;";
+      var post = document.createElement("form");
+      post.method = "POST";
+      post.action = "https://formsubmit.co/hello@axiomchainlabs.app";
+      post.enctype = "multipart/form-data";
+      post.encoding = "multipart/form-data";
+      post.target = frameName;
+      post.acceptCharset = "UTF-8";
+      post.style.display = "none";
+      [
+        ["_subject", withMessage ? "Resume — " + name : "Application — " + role],
+        ["_replyto", email],
+        ["_template", "table"],
+        ["_captcha", "false"],
+        ["Role", withMessage ? "Open application" : role],
+        ["Name", name],
+        ["Email", email],
+        ["Mobile", phone],
+        ["Message", message],
+      ].forEach(function (pair) {
+        var input = document.createElement("input");
+        input.type = "hidden";
+        input.name = pair[0];
+        input.value = pair[1];
+        post.appendChild(input);
+      });
+      var fileHome = fileInput.parentNode;
+      var fileNext = fileInput.nextSibling;
+      fileInput.name = "attachment";
+      post.appendChild(fileInput);
+      document.body.appendChild(frame);
+      document.body.appendChild(post);
 
-      fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: payload,
-      }).then(function (response) {
-        return response.json().catch(function () {
-          return {};
-        }).then(function (data) {
-          if (!response.ok || String(data.success) !== "true") {
-            throw new Error(data.message || "The application could not be processed.");
-          }
-        });
-      }).then(function () {
+      var settled = false;
+      var sentAt = 0;
+      function restoreFile() {
+        fileInput.name = "resume";
+        if (!fileHome) return;
+        if (fileNext && fileNext.parentNode === fileHome) fileHome.insertBefore(fileInput, fileNext);
+        else fileHome.appendChild(fileInput);
+      }
+      function finish(ok, note) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        restoreFile();
+        if (post.parentNode) post.parentNode.removeChild(post);
+        if (frame.parentNode) frame.parentNode.removeChild(frame);
         submitting = false;
         if (button) button.disabled = false;
+        if (!ok) {
+          if (!sendError) return;
+          sendError.hidden = false;
+          sendError.textContent = note || "The resume did not send. Try again in a moment.";
+          return;
+        }
         closeApply();
         showApplyNotice("Application sent. We will reply to the email you gave us.");
-      }).catch(function (error) {
-        submitting = false;
-        if (button) button.disabled = false;
-        if (!sendError) return;
-        sendError.hidden = false;
-        sendError.textContent = error && error.message ? error.message : "The application could not be processed.";
+      }
+      var timer = window.setTimeout(function () {
+        finish(false, "The resume did not send. Try again in a moment.");
+      }, 30000);
+      frame.addEventListener("load", function () {
+        if (!sentAt) {
+          sentAt = Date.now();
+          HTMLFormElement.prototype.submit.call(post);
+          return;
+        }
+        if (Date.now() - sentAt < 400) return;
+        var text = "";
+        try {
+          text = frame.contentDocument && frame.contentDocument.body ? frame.contentDocument.body.innerText : "";
+        } catch (err) {
+          // FormSubmit's confirmation page is on another domain, so it cannot be read.
+          text = "";
+        }
+        if (/activation/i.test(text)) {
+          finish(false, "The desk has not confirmed this form yet. Try again shortly.");
+          return;
+        }
+        if (text && !/submitted successfully/i.test(text)) {
+          finish(false, "The resume did not send. Try again in a moment.");
+          return;
+        }
+        finish(true);
       });
     });
   }
