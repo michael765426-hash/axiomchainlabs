@@ -821,11 +821,15 @@
       var button = document.createElement("button");
       button.type = "button";
       button.setAttribute("role", "tab");
-      button.textContent = String(i + 1);
-      button.setAttribute("aria-label", "Role " + (i + 1));
+      var h3 = slides[i].querySelector("h3");
+      var label = slides[i].getAttribute("data-short") || (h3 ? h3.textContent : "Role " + (i + 1));
+      button.textContent = label;
+      button.setAttribute("aria-label", h3 ? h3.textContent : label);
       button.dataset.index = String(i);
       dots.appendChild(button);
     }
+    dots.classList.add("role-tabs");
+    root.insertBefore(dots, viewport);
     dots.addEventListener("click", function (event) {
       var button = event.target.closest("button");
       if (!button) return;
