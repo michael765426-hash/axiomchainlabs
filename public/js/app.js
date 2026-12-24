@@ -1139,6 +1139,22 @@
     showFinal();
   }
 
+  // Text stored with every character shifted by -2 (spaces kept). When it is
+  // displayed, each character is shifted by +2 to restore the readable text.
+  function startDecode() {
+    var nodes = document.querySelectorAll("[data-decode]");
+    Array.prototype.forEach.call(nodes, function (node) {
+      var coded = node.getAttribute("data-decode") || "";
+      var out = "";
+      for (var i = 0; i < coded.length; i++) {
+        var ch = coded.charAt(i);
+        out += ch === " " ? ch : String.fromCharCode(coded.charCodeAt(i) + 2);
+      }
+      node.textContent = out;
+    });
+  }
+
+  startDecode();
   startCounters();
   startFilm();
   startReviews();
