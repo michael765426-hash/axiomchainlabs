@@ -2427,7 +2427,9 @@ address.plain {
 }
 
 .apply-submit {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: fit-content;
   margin: 1.15rem auto 0;
   padding: 0.62rem 1.15rem;
@@ -2515,6 +2517,48 @@ address.plain {
 
 .site-toast[hidden] {
   display: none;
+}
+
+.site-toast.is-error {
+  background: #c2413b;
+  box-shadow: 0 12px 32px rgba(194, 65, 59, 0.35);
+}
+
+button.is-loading,
+button.is-loading:hover {
+  cursor: progress;
+  opacity: 0.8;
+  filter: none;
+  pointer-events: none;
+}
+
+button.is-loading::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.5em;
+  vertical-align: -0.12em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: send-spin 0.7s linear infinite;
+}
+
+.apply-submit.is-loading::before {
+  vertical-align: 0;
+}
+
+@keyframes send-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.is-loading::before {
+    animation-duration: 2s;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

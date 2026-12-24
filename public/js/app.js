@@ -286,22 +286,46 @@
     success.focus();
   }
 
+  // Loading stays on screen for at least this long, even when the reply is quick,
+  // so the button never flickers between states.
+  var MIN_LOADING_MS = 5000;
+
+  function startLoading(button) {
+    if (!button) return;
+    button.disabled = true;
+    button.dataset.label = button.textContent;
+    button.classList.add("is-loading");
+    button.setAttribute("aria-busy", "true");
+    button.textContent = "Sending…";
+  }
+
+  function stopLoading(button) {
+    if (!button) return;
+    button.disabled = false;
+    button.classList.remove("is-loading");
+    button.removeAttribute("aria-busy");
+    if (button.dataset.label) button.textContent = button.dataset.label;
+  }
+
+  function afterLoading(startedAt, show) {
+    var left = MIN_LOADING_MS - (Date.now() - startedAt);
+    if (left > 0) window.setTimeout(show, left);
+    else show();
+  }
+
   function sendBrief(data) {
     var button = form.querySelector("[type=submit]");
     var sendError = document.getElementById("brief-send-error");
     if (sendBrief.submitting) return;
     sendBrief.submitting = true;
+    var startedAt = Date.now();
     var ref = "ACL-INQ-" + String(1000 + Math.floor(Math.random() * 9000));
     var body = briefBody(data, ref);
     if (sendError) {
       sendError.hidden = true;
       sendError.textContent = "";
     }
-    if (button) {
-      button.disabled = true;
-      button.dataset.label = button.textContent;
-      button.textContent = "Sending…";
-    }
+    startLoading(button);
 
     fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
       method: "POST",
@@ -333,19 +357,24 @@
         if (!sent) {
           throw new Error(result.payload.message || "The note did not send. Try again in a moment.");
         }
-        showSuccess(data, ref, body);
+        afterLoading(startedAt, function () {
+          sendBrief.submitting = false;
+          stopLoading(button);
+          showSuccess(data, ref, body);
+          showApplyNotice("Brief sent. We will reply to the email you gave us.");
+        });
       })
       .catch(function (error) {
-        if (!sendError) return;
-        sendError.hidden = false;
-        sendError.textContent = error && error.message ? error.message : "The note did not send. Try again in a moment.";
-      })
-      .then(function () {
-        sendBrief.submitting = false;
-        if (button) {
-          button.disabled = false;
-          if (button.dataset.label) button.textContent = button.dataset.label;
-        }
+        var note = error && error.message ? error.message : "The note did not send. Try again in a moment.";
+        afterLoading(startedAt, function () {
+          sendBrief.submitting = false;
+          stopLoading(button);
+          if (sendError) {
+            sendError.hidden = false;
+            sendError.textContent = note;
+          }
+          showApplyNotice(note, true);
+        });
       });
   }
 
@@ -956,16 +985,17 @@
     place(0, false);
   }
 
-  function showApplyNotice(message) {
+  function showApplyNotice(message, failed) {
     var notice = document.getElementById("apply-notice");
     if (!notice) return;
     window.clearTimeout(showApplyNotice.hide);
     window.clearInterval(showApplyNotice.tick);
+    notice.classList.toggle("is-error", !!failed);
     notice.textContent = message;
     notice.hidden = false;
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var enter = reduce ? 0 : 175;
-    var hold = 325;
+    var hold = 3600;
     var fade = 1000;
     var total = enter + hold + fade;
     var start = performance.now();
@@ -1104,11 +1134,8 @@
         sendError.hidden = true;
         sendError.textContent = "";
       }
-      if (button) {
-        button.disabled = true;
-        button.dataset.label = button.textContent;
-        button.textContent = "Sending…";
-      }
+      var startedAt = Date.now();
+      startLoading(button);
 
       // Sent in the background with the resume attached. FormSubmit only
       // attaches uploaded files when the post goes to its standard endpoint;
@@ -1152,26 +1179,27 @@
           });
         })
         .then(function () {
-          submitting = false;
-          if (button) {
-            button.disabled = false;
-            if (button.dataset.label) button.textContent = button.dataset.label;
-          }
-          closeApply();
-          showApplyNotice("Application sent. We will reply to the email you gave us.");
+          afterLoading(startedAt, function () {
+            submitting = false;
+            stopLoading(button);
+            closeApply();
+            showApplyNotice("Application sent. We will reply to the email you gave us.");
+          });
         })
         .catch(function (error) {
-          submitting = false;
-          if (button) {
-            button.disabled = false;
-            if (button.dataset.label) button.textContent = button.dataset.label;
-          }
-          if (!sendError) return;
-          sendError.hidden = false;
           var aborted = error && error.name === "AbortError";
-          sendError.textContent = aborted || !error || !error.message
+          var note = aborted || !error || !error.message
             ? "The application did not send. Check your connection and try again."
             : error.message;
+          afterLoading(startedAt, function () {
+            submitting = false;
+            stopLoading(button);
+            if (sendError) {
+              sendError.hidden = false;
+              sendError.textContent = note;
+            }
+            showApplyNotice(note, true);
+          });
         })
         .then(function () {
           window.clearTimeout(timer);
