@@ -1182,8 +1182,11 @@
           afterLoading(startedAt, function () {
             submitting = false;
             stopLoading(button);
-            closeApply();
             showApplyNotice("Application sent. We will reply to the email you gave us.");
+            form.reset();
+            fileLabel.textContent = "No file chosen";
+            clearApplyErrors();
+            closeApply();
           });
         })
         .catch(function (error) {
