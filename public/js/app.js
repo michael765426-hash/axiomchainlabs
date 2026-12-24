@@ -1192,9 +1192,51 @@
       });
     }
 
-    // Final values are always shown (also in the HTML), so search engines and
-    // visitors never see placeholder numbers.
+    // The real numbers are the default: they are written in the HTML, so search
+    // engines, previews and anyone without JavaScript always see the final
+    // values. When the board scrolls into view the numbers count up to them.
     showFinal();
+
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !("IntersectionObserver" in window)) return;
+
+    var DURATION = 1800;
+    var played = false;
+
+    function play() {
+      if (played) return;
+      played = true;
+      var start = performance.now();
+      Array.prototype.forEach.call(nodes, function (node) {
+        paint(node, 0);
+      });
+
+      function frame(now) {
+        var t = Math.min(1, (now - start) / DURATION);
+        var eased = 1 - Math.pow(1 - t, 3);
+        Array.prototype.forEach.call(nodes, function (node) {
+          var target = Number(node.getAttribute("data-count"));
+          paint(node, t >= 1 ? target : Math.round(target * eased));
+        });
+        if (t < 1) window.requestAnimationFrame(frame);
+        else showFinal();
+      }
+      window.requestAnimationFrame(frame);
+    }
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            observer.disconnect();
+            play();
+            return;
+          }
+        }
+      },
+      { threshold: 0.4 }
+    );
+    observer.observe(board);
   }
 
   // Text stored with every character shifted by -2 (spaces kept). When it is
