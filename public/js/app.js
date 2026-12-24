@@ -480,13 +480,22 @@
     }, 6400);
   }
 
-  function startReviews() {
-    var root = document.querySelector("[data-reviews]");
+  function startReviews(cfg) {
+    cfg = cfg || {
+      root: "[data-reviews]",
+      viewport: ".review-viewport",
+      frame: ".review-frame",
+      slide: "[data-review]",
+      dot: "[data-review-dot]",
+      dotAttr: "data-review-dot",
+      auto: true
+    };
+    var root = document.querySelector(cfg.root);
     if (!root) return;
-    var viewport = root.querySelector(".review-viewport");
-    var frame = root.querySelector(".review-frame");
-    var slides = root.querySelectorAll("[data-review]");
-    var dots = root.querySelectorAll("[data-review-dot]");
+    var viewport = root.querySelector(cfg.viewport);
+    var frame = root.querySelector(cfg.frame);
+    var slides = root.querySelectorAll(cfg.slide);
+    var dots = root.querySelectorAll(cfg.dot);
     var index = 0;
     var timer = null;
     var drag = null;
@@ -514,7 +523,7 @@
     function queue() {
       if (timer) window.clearInterval(timer);
       timer = null;
-      if (paused) return;
+      if (paused || !cfg.auto) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       timer = window.setInterval(function () {
         var home = document.getElementById("page-home");
@@ -582,7 +591,7 @@
     }
     for (var d = 0; d < dots.length; d++) {
       dots[d].addEventListener("click", function () {
-        show(Number(this.getAttribute("data-review-dot")));
+        show(Number(this.getAttribute(cfg.dotAttr)));
         queue();
       });
     }
@@ -1118,6 +1127,15 @@
   startCounters();
   startFilm();
   startReviews();
+  startReviews({
+    root: "[data-logs]",
+    viewport: ".log-viewport",
+    frame: ".log-frame",
+    slide: "[data-log]",
+    dot: "[data-log-dot]",
+    dotAttr: "data-log-dot",
+    auto: false
+  });
   startOffers();
   startJoin();
   startRoles();
