@@ -1110,32 +1110,9 @@
       });
     }
 
-    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || !("IntersectionObserver" in window)) {
-      showFinal();
-      return;
-    }
-
-    var played = false;
-    var observer = new IntersectionObserver(function (entries) {
-      if (played || !entries.some(function (entry) { return entry.isIntersecting; })) return;
-      played = true;
-      observer.disconnect();
-      var duration = 2000;
-      var start = performance.now();
-      Array.prototype.forEach.call(nodes, function (node) { paint(node, 1); });
-      function frame(now) {
-        var t = Math.min(1, (now - start) / duration);
-        Array.prototype.forEach.call(nodes, function (node) {
-          var target = Number(node.getAttribute("data-count"));
-          var value = Math.round(1 + (target - 1) * t);
-          paint(node, value < 1 ? 1 : value);
-        });
-        if (t < 1) requestAnimationFrame(frame);
-      }
-      requestAnimationFrame(frame);
-    }, { threshold: 0.35 });
-    observer.observe(board);
+    // Final values are always shown (also in the HTML), so search engines and
+    // visitors never see placeholder numbers.
+    showFinal();
   }
 
   startCounters();
