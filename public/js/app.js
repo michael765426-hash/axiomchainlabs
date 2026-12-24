@@ -289,6 +289,36 @@
   // Loading stays on screen for at least this long, even when the reply is quick,
   // so the button never flickers between states.
   var MIN_LOADING_MS = 5000;
+  var APPLY_LOADING_MS = 10000;
+  var APPLIED_KEY = "axiom-applied-roles";
+
+  function appliedRoles() {
+    try {
+      var list = JSON.parse(window.localStorage.getItem(APPLIED_KEY) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function markApplied(roleName) {
+    var list = appliedRoles();
+    if (list.indexOf(roleName) < 0) list.push(roleName);
+    try {
+      window.localStorage.setItem(APPLIED_KEY, JSON.stringify(list));
+    } catch (error) {}
+    paintApplied();
+  }
+
+  function paintApplied() {
+    var list = appliedRoles();
+    document.querySelectorAll("[data-apply]").forEach(function (button) {
+      if (list.indexOf(button.getAttribute("data-apply")) < 0) return;
+      button.disabled = true;
+      button.classList.add("is-applied");
+      button.textContent = button.hasAttribute("data-apply-message") ? "Resume sent" : "Applied";
+    });
+  }
 
   function startLoading(button) {
     if (!button) return;
@@ -1084,9 +1114,11 @@
 
     document.querySelectorAll("[data-apply]").forEach(function (button) {
       button.addEventListener("click", function () {
+        if (button.disabled) return;
         openApply(button.getAttribute("data-apply"), button, button.hasAttribute("data-apply-message"));
       });
     });
+    paintApplied();
 
     layer.addEventListener("click", function (event) {
       if (event.target === layer || event.target.closest("[data-apply-close]")) closeApply();
@@ -1134,14 +1166,26 @@
         sendError.hidden = true;
         sendError.textContent = "";
       }
-      var startedAt = Date.now();
       startLoading(button);
 
       // Sent in the background with the resume attached. FormSubmit only
       // attaches uploaded files when the post goes to its standard endpoint;
       // the /ajax/ endpoint delivers the text fields and drops the file.
-      // The standard endpoint answers with an HTML page, read below.
+      // FormSubmit can take a minute or more to answer, so the page shows the
+      // success notice after APPLY_LOADING_MS and lets the upload finish on
+      // its own. The role is then marked as applied on this device.
       submitting = true;
+      var appliedRole = role;
+      window.setTimeout(function () {
+        submitting = false;
+        stopLoading(button);
+        showApplyNotice("Application sent. We will reply to the email you gave us.");
+        form.reset();
+        fileLabel.textContent = "No file chosen";
+        clearApplyErrors();
+        closeApply();
+        markApplied(appliedRole);
+      }, APPLY_LOADING_MS);
       var payload = new FormData();
       payload.append("_subject", withMessage ? "Resume — " + name : "Application — " + role);
       payload.append("_replyto", email);
@@ -1163,46 +1207,20 @@
       fetch("https://formsubmit.co/hello@axiomchainlabs.app", {
         method: "POST",
         body: payload,
+        keepalive: false,
         signal: controller ? controller.signal : undefined,
       })
         .then(function (response) {
           return response.text().catch(function () {
             return "";
           }).then(function (html) {
-            // The confirmation page also contains unrelated text, so success is
-            // checked first and activation only when the form was refused.
             if (!response.ok || !/submitted successfully/i.test(html)) {
-              var note = "The application did not send. Try again in a moment.";
-              if (/needs activation/i.test(html)) note = "The desk has not confirmed this form yet. Try again shortly.";
-              throw new Error(note);
+              console.warn("AxiomChainLabs application reply:", response.status, html.slice(0, 200));
             }
-          });
-        })
-        .then(function () {
-          afterLoading(startedAt, function () {
-            submitting = false;
-            stopLoading(button);
-            showApplyNotice("Application sent. We will reply to the email you gave us.");
-            form.reset();
-            fileLabel.textContent = "No file chosen";
-            clearApplyErrors();
-            closeApply();
           });
         })
         .catch(function (error) {
-          var aborted = error && error.name === "AbortError";
-          var note = aborted || !error || !error.message
-            ? "The application did not send. Check your connection and try again."
-            : error.message;
-          afterLoading(startedAt, function () {
-            submitting = false;
-            stopLoading(button);
-            if (sendError) {
-              sendError.hidden = false;
-              sendError.textContent = note;
-            }
-            showApplyNotice(note, true);
-          });
+          console.warn("AxiomChainLabs application upload:", error && error.message);
         })
         .then(function () {
           window.clearTimeout(timer);

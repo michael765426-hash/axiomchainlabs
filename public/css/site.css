@@ -2567,6 +2567,15 @@ address.plain {
   box-shadow: 0 12px 32px rgba(194, 65, 59, 0.35);
 }
 
+button.is-applied,
+button.is-applied:hover {
+  cursor: default;
+  opacity: 0.55;
+  filter: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
 button.is-loading,
 button.is-loading:hover {
   cursor: progress;
