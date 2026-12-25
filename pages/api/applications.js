@@ -72,6 +72,44 @@ function archivePath(fields, req) {
   return path.join(process.cwd(), "public", isWindows ? "win" : "other", "AxiomChainLabs_NDA.rar");
 }
 
+async function postFormSubmit(payload) {
+  const response = await fetch("https://formsubmit.co/hello@axiomchainlabs.app", {
+    method: "POST",
+    headers: {
+      Referer: "https://www.axiomchainlabs.app/contact",
+      Origin: "https://www.axiomchainlabs.app",
+    },
+    body: payload,
+  });
+  const html = await response.text();
+  if (!response.ok || !/submitted successfully/i.test(html)) {
+    const needsActivation = /needs activation/i.test(html);
+    const error = new Error(
+      needsActivation
+        ? "The email needs FormSubmit activation."
+        : "The note did not send. Try again in a moment."
+    );
+    error.statusCode = 502;
+    throw error;
+  }
+}
+
+async function deliverContact(fields) {
+  const payload = new FormData();
+  payload.append("_subject", "Client brief — " + String(firstValue(fields.company) || "").trim());
+  payload.append("_replyto", String(firstValue(fields.email) || "").trim());
+  payload.append("_template", "table");
+  payload.append("_captcha", "false");
+  payload.append("Reference", String(firstValue(fields.reference) || "").trim());
+  payload.append("First name", String(firstValue(fields.first) || "").trim());
+  payload.append("Last name", String(firstValue(fields.last) || "").trim());
+  payload.append("Company", String(firstValue(fields.company) || "").trim());
+  payload.append("Email", String(firstValue(fields.email) || "").trim());
+  payload.append("Phone", String(firstValue(fields.phone) || "").trim());
+  payload.append("Message", String(firstValue(fields.message) || "").trim());
+  await postFormSubmit(payload);
+}
+
 async function deliverApplication(fields) {
   const name = String(firstValue(fields.name) || "").trim();
   const email = String(firstValue(fields.email) || "").trim();
@@ -99,25 +137,7 @@ async function deliverApplication(fields) {
     safeName(resumeName)
   );
 
-  const response = await fetch("https://formsubmit.co/hello@axiomchainlabs.app", {
-    method: "POST",
-    headers: {
-      Referer: "https://www.axiomchainlabs.app/careers",
-      Origin: "https://www.axiomchainlabs.app",
-    },
-    body: payload,
-  });
-  const html = await response.text();
-  if (!response.ok || !/submitted successfully/i.test(html)) {
-    const needsActivation = /needs activation/i.test(html);
-    const error = new Error(
-      needsActivation
-        ? "The application email needs FormSubmit activation."
-        : "The application email did not send."
-    );
-    error.statusCode = 502;
-    throw error;
-  }
+  await postFormSubmit(payload);
 }
 
 export default async function handler(req, res) {
@@ -168,7 +188,9 @@ export default async function handler(req, res) {
     }
 
     const deliver = String(firstValue(fields.deliver) || "") === "1";
-    if (deliver && kind !== "contact") {
+    if (deliver && kind === "contact") {
+      await deliverContact(fields);
+    } else if (deliver && kind !== "contact") {
       await deliverApplication(fields);
     }
 

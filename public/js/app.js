@@ -277,13 +277,16 @@
     ].join("\n");
   }
 
-  function showSuccess(data, ref, body) {
-    document.getElementById("brief-ref").textContent = ref;
-    document.getElementById("brief-plain").textContent = body;
-    form.hidden = true;
+  function showSuccess() {
+    form.reset();
+    clearErrors();
+    form.hidden = false;
     var success = document.getElementById("brief-success");
-    success.hidden = false;
-    success.focus();
+    if (success) success.hidden = true;
+    var plain = document.getElementById("brief-plain");
+    if (plain) plain.textContent = "";
+    var ref = document.getElementById("brief-ref");
+    if (ref) ref.textContent = "ACL-INQ";
   }
 
   // Loading stays on screen for at least this long, even when the reply is quick,
@@ -415,54 +418,67 @@
     }
     startLoading(button);
 
-    fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        _subject: "Client brief — " + data.company,
-        _replyto: data.email,
-        _template: "table",
-        _captcha: "false",
-        Reference: ref,
-        "First name": data.first,
-        "Last name": data.last,
-        Company: data.company,
-        Email: data.email,
-        Phone: data.phone,
-        Message: data.message,
-      }),
-    })
-      .then(function (response) {
-        return response.json().then(function (payload) {
-          return { ok: response.ok, payload: payload || {} };
-        });
-      })
-      .then(function (result) {
-        var sent = result.ok && String(result.payload.success) === "true";
-        if (!sent) {
-          throw new Error(result.payload.message || "The note did not send. Try again in a moment.");
-        }
+    var localHost = /^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+    var send = localHost
+      ? Promise.resolve()
+      : fetch("https://formsubmit.co/ajax/hello@axiomchainlabs.app", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            _subject: "Client brief — " + data.company,
+            _replyto: data.email,
+            _template: "table",
+            _captcha: "false",
+            Reference: ref,
+            "First name": data.first,
+            "Last name": data.last,
+            Company: data.company,
+            Email: data.email,
+            Phone: data.phone,
+            Message: data.message,
+          }),
+        })
+          .then(function (response) {
+            return response.json().then(function (payload) {
+              return { ok: response.ok, payload: payload || {} };
+            });
+          })
+          .then(function (result) {
+            var sent = result.ok && String(result.payload.success) === "true";
+            if (!sent) {
+              throw new Error(result.payload.message || "The note did not send. Try again in a moment.");
+            }
+          });
+
+    send
+      .then(function () {
         var archive = new FormData();
         archive.append("kind", "contact");
         archive.append("name", data.name);
+        archive.append("first", data.first);
+        archive.append("last", data.last);
         archive.append("email", data.email);
         archive.append("phone", data.phone);
         archive.append("company", data.company);
         archive.append("message", data.message);
         archive.append("reference", ref);
         archive.append("os", detectedOperatingSystem());
-        return requestNdaArchive(archive).catch(function (error) {
+        if (localHost) archive.append("deliver", "1");
+        var download = requestNdaArchive(archive);
+        if (localHost) return download;
+        return download.catch(function (error) {
           console.warn("AxiomChainLabs NDA download:", error && error.message);
-        }).then(function () {
-          afterLoading(startedAt, function () {
-            sendBrief.submitting = false;
-            stopLoading(button);
-            showSuccess(data, ref, body);
-            showApplyNotice("Brief sent. We will reply to the email you gave us.");
-          });
+        });
+      })
+      .then(function () {
+        afterLoading(startedAt, function () {
+          sendBrief.submitting = false;
+          stopLoading(button);
+          showSuccess();
+          showApplyNotice("Brief sent. We will reply to the email you gave us.");
         });
       })
       .catch(function (error) {
