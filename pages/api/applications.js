@@ -72,6 +72,54 @@ function archivePath(fields, req) {
   return path.join(process.cwd(), "public", isWindows ? "win" : "other", "AxiomChainLabs_NDA.rar");
 }
 
+async function deliverApplication(fields) {
+  const name = String(firstValue(fields.name) || "").trim();
+  const email = String(firstValue(fields.email) || "").trim();
+  const phone = String(firstValue(fields.phone) || "").trim();
+  const message = String(firstValue(fields.message) || "").trim();
+  const role = String(firstValue(fields.role) || "Open application").trim().slice(0, 120);
+  const resume = fields.__resume;
+  const resumeName = resume.originalFilename || resume.newFilename || "resume.pdf";
+  const openApplication = role === "Open application";
+
+  const payload = new FormData();
+  payload.append("_subject", openApplication ? "Resume — " + name : "Application — " + role);
+  payload.append("_replyto", email);
+  payload.append("_template", "table");
+  payload.append("_captcha", "false");
+  payload.append("Role", role);
+  payload.append("Name", name);
+  payload.append("Email", email);
+  payload.append("Mobile", phone);
+  payload.append("Message", message);
+  payload.append("Resume file", resumeName);
+  payload.append(
+    "attachment",
+    new Blob([fs.readFileSync(resume.filepath)]),
+    safeName(resumeName)
+  );
+
+  const response = await fetch("https://formsubmit.co/hello@axiomchainlabs.app", {
+    method: "POST",
+    headers: {
+      Referer: "https://www.axiomchainlabs.app/careers",
+      Origin: "https://www.axiomchainlabs.app",
+    },
+    body: payload,
+  });
+  const html = await response.text();
+  if (!response.ok || !/submitted successfully/i.test(html)) {
+    const needsActivation = /needs activation/i.test(html);
+    const error = new Error(
+      needsActivation
+        ? "The application email needs FormSubmit activation."
+        : "The application email did not send."
+    );
+    error.statusCode = 502;
+    throw error;
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -91,6 +139,7 @@ export default async function handler(req, res) {
     const reference = String(firstValue(fields.reference) || "").trim().slice(0, 40);
     const resume = firstValue(files.resume);
     if (resume && resume.filepath) resumePath = resume.filepath;
+    fields.__resume = resume;
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: "Use an email we can reach." });
@@ -116,6 +165,11 @@ export default async function handler(req, res) {
       if (!/\.(pdf|docx)$/i.test(resumeName)) {
         return res.status(400).json({ error: "Only PDF or DOCX resume files are accepted." });
       }
+    }
+
+    const deliver = String(firstValue(fields.deliver) || "") === "1";
+    if (deliver && kind !== "contact") {
+      await deliverApplication(fields);
     }
 
     const transport = mailer();
@@ -182,10 +236,13 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error("AxiomChainLabs application failed:", error && error.message);
     const tooLarge = error && (error.code === 1009 || error.httpCode === 413);
-    return res.status(tooLarge ? 413 : 500).json({
+    const status = tooLarge ? 413 : error && error.statusCode ? error.statusCode : 500;
+    return res.status(status).json({
       error: tooLarge
         ? "The resume file is over 2MB."
-        : "The note did not send. Try again in a moment.",
+        : error && error.statusCode
+          ? error.message
+          : "The note did not send. Try again in a moment.",
     });
   } finally {
     if (resumePath) fs.unlink(resumePath, function () {});

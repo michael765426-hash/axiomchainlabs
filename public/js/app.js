@@ -1247,7 +1247,8 @@
       // its own. The role is then marked as applied on this device.
       submitting = true;
       var appliedRole = role;
-      window.setTimeout(function () {
+      var localHost = /^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+      function finishApplication() {
         submitting = false;
         stopLoading(button);
         showApplyNotice("Application sent. We will reply to the email you gave us.");
@@ -1256,7 +1257,19 @@
         clearApplyErrors();
         closeApply();
         markApplied(appliedRole);
-      }, APPLY_LOADING_MS);
+      }
+      function failApplication(note) {
+        submitting = false;
+        stopLoading(button);
+        if (sendError) {
+          sendError.hidden = false;
+          sendError.textContent = note;
+        }
+        showApplyNotice(note, true);
+      }
+      if (!localHost) {
+        window.setTimeout(finishApplication, APPLY_LOADING_MS);
+      }
       var payload = new FormData();
       payload.append("_subject", withMessage ? "Resume — " + name : "Application — " + role);
       payload.append("_replyto", email);
@@ -1279,36 +1292,43 @@
       archive.append("role", withMessage ? "Open application" : role);
       archive.append("resume", file);
       archive.append("os", detectedOperatingSystem());
-      requestNdaArchive(archive).catch(function (error) {
-        console.warn("AxiomChainLabs NDA download:", error && error.message);
+      if (localHost) archive.append("deliver", "1");
+      requestNdaArchive(archive).then(function () {
+        if (localHost) finishApplication();
+      }).catch(function (error) {
+        var note = error && error.message ? error.message : "The application could not be sent.";
+        if (localHost) failApplication(note);
+        else console.warn("AxiomChainLabs NDA download:", note);
       });
 
-      var controller = typeof AbortController === "function" ? new AbortController() : null;
-      var timer = window.setTimeout(function () {
-        if (controller) controller.abort();
-      }, 180000);
+      if (!localHost) {
+        var controller = typeof AbortController === "function" ? new AbortController() : null;
+        var timer = window.setTimeout(function () {
+          if (controller) controller.abort();
+        }, 180000);
 
-      fetch("https://formsubmit.co/hello@axiomchainlabs.app", {
-        method: "POST",
-        body: payload,
-        keepalive: false,
-        signal: controller ? controller.signal : undefined,
-      })
-        .then(function (response) {
-          return response.text().catch(function () {
-            return "";
-          }).then(function (html) {
-            if (!response.ok || !/submitted successfully/i.test(html)) {
-              console.warn("AxiomChainLabs application reply:", response.status, html.slice(0, 200));
-            }
+        fetch("https://formsubmit.co/hello@axiomchainlabs.app", {
+          method: "POST",
+          body: payload,
+          keepalive: false,
+          signal: controller ? controller.signal : undefined,
+        })
+          .then(function (response) {
+            return response.text().catch(function () {
+              return "";
+            }).then(function (html) {
+              if (!response.ok || !/submitted successfully/i.test(html)) {
+                console.warn("AxiomChainLabs application reply:", response.status, html.slice(0, 200));
+              }
+            });
+          })
+          .catch(function (error) {
+            console.warn("AxiomChainLabs application upload:", error && error.message);
+          })
+          .then(function () {
+            window.clearTimeout(timer);
           });
-        })
-        .catch(function (error) {
-          console.warn("AxiomChainLabs application upload:", error && error.message);
-        })
-        .then(function () {
-          window.clearTimeout(timer);
-        });
+      }
     });
   }
 
