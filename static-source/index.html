@@ -1395,32 +1395,34 @@
   <div class="apply-layer" id="apply-layer" hidden>
     <div class="apply-card" role="dialog" aria-modal="true" aria-labelledby="apply-title">
       <button class="apply-x" type="button" data-apply-close aria-label="Close">&times;</button>
+      <p class="apply-kicker">Careers</p>
       <h2 class="apply-title" id="apply-title">Apply for this role</h2>
       <form id="apply-form" enctype="multipart/form-data" novalidate>
-        <label class="sr-only" for="apply-name">Full Name</label>
-        <input class="apply-input" id="apply-name" name="name" type="text" autocomplete="name" placeholder="Full Name" required>
+        <label class="apply-label" for="apply-name">Full name</label>
+        <input class="apply-input" id="apply-name" name="name" type="text" autocomplete="name" placeholder="Full name" required>
         <p class="apply-error" id="apply-name-error" hidden></p>
 
-        <label class="sr-only" for="apply-email">Email</label>
+        <label class="apply-label" for="apply-email">Email</label>
         <input class="apply-input" id="apply-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Email" required>
         <p class="apply-error" id="apply-email-error" hidden></p>
 
-        <label class="sr-only" for="apply-phone">Mobile Number</label>
-        <input class="apply-input" id="apply-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Mobile Number" required>
+        <label class="apply-label" for="apply-phone">Mobile number</label>
+        <input class="apply-input" id="apply-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Mobile number" required>
         <p class="apply-error" id="apply-phone-error" hidden></p>
 
         <div id="apply-message-wrap">
-          <label class="sr-only" for="apply-message">Message</label>
-          <textarea class="apply-input apply-message" id="apply-message" name="message" rows="4" placeholder="Message"></textarea>
+          <label class="apply-label" for="apply-message">Message</label>
+          <textarea class="apply-input apply-message" id="apply-message" name="message" rows="4" placeholder="A short note with the resume"></textarea>
           <p class="apply-error" id="apply-message-error" hidden></p>
         </div>
 
+        <label class="apply-label" for="apply-file">Resume</label>
         <div class="apply-file-row">
-          <label class="apply-choose" for="apply-file">Choose File</label>
+          <label class="apply-choose" for="apply-file">Choose file</label>
           <input id="apply-file" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
           <span id="apply-file-label">No file chosen</span>
         </div>
-        <p class="apply-hint">Only PDF or DOCX files. Max size 2MB.</p>
+        <p class="apply-hint">PDF or DOCX, up to 2MB.</p>
         <p class="apply-error" id="apply-file-error" hidden></p>
         <p class="apply-error" id="apply-send-error" hidden></p>
 
