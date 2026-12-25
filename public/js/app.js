@@ -380,6 +380,7 @@
     if (!button) return;
     button.disabled = true;
     button.dataset.label = button.textContent;
+    button.style.minWidth = button.offsetWidth + "px";
     button.classList.add("is-loading");
     button.setAttribute("aria-busy", "true");
     button.textContent = "Sending…";
@@ -390,6 +391,7 @@
     button.disabled = false;
     button.classList.remove("is-loading");
     button.removeAttribute("aria-busy");
+    button.style.minWidth = "";
     if (button.dataset.label) button.textContent = button.dataset.label;
   }
 
