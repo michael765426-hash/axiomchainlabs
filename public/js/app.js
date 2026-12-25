@@ -1152,10 +1152,17 @@
 
   function closeApply() {
     var layer = document.getElementById("apply-layer");
-    if (!layer || layer.hidden) return;
-    layer.hidden = true;
+    if (!layer || layer.hidden || layer.classList.contains("is-closing")) return;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    layer.classList.remove("is-open");
+    layer.classList.add("is-closing");
     document.body.style.overflow = "";
-    if (closeApply.lastFocus && closeApply.lastFocus.focus) closeApply.lastFocus.focus();
+    window.clearTimeout(closeApply.timer);
+    closeApply.timer = window.setTimeout(function () {
+      layer.hidden = true;
+      layer.classList.remove("is-closing");
+      if (closeApply.lastFocus && closeApply.lastFocus.focus) closeApply.lastFocus.focus();
+    }, reduce ? 0 : 300);
   }
 
   function startApply() {
@@ -1204,8 +1211,13 @@
       if (messageWrap) messageWrap.hidden = false;
       clearApplyErrors();
       form.hidden = false;
+      window.clearTimeout(closeApply.timer);
+      layer.classList.remove("is-closing", "is-open");
       layer.hidden = false;
       document.body.style.overflow = "hidden";
+      void layer.offsetWidth;
+      layer.classList.add("is-open");
+      void layer.offsetWidth;
       document.getElementById("apply-name").focus();
     }
 
