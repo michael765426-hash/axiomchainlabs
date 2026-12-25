@@ -1164,6 +1164,8 @@
     var title = document.getElementById("apply-title");
     var fileInput = document.getElementById("apply-file");
     var fileLabel = document.getElementById("apply-file-label");
+    var fileRow = fileInput ? fileInput.closest(".apply-file-row") : null;
+    var choose = fileRow ? fileRow.querySelector(".apply-choose") : null;
     if (!layer || !form) return;
     var role = "";
     var withMessage = false;
@@ -1198,7 +1200,7 @@
       closeApply.lastFocus = opener || document.activeElement;
       title.textContent = withMessage ? "Post your resume" : "Apply for " + role;
       form.reset();
-      fileLabel.textContent = "No file chosen";
+      paintFileChoice();
       if (messageWrap) messageWrap.hidden = false;
       clearApplyErrors();
       form.hidden = false;
@@ -1219,9 +1221,52 @@
       if (event.target === layer || event.target.closest("[data-apply-close]")) closeApply();
     });
 
-    fileInput.addEventListener("change", function () {
+    function paintFileChoice() {
       var file = fileInput.files && fileInput.files[0];
       fileLabel.textContent = file ? file.name : "No file chosen";
+      if (fileRow) fileRow.classList.toggle("has-file", !!file);
+    }
+
+    function pressChoose() {
+      if (!choose) return;
+      choose.classList.remove("is-clicked");
+      choose.classList.add("is-pressed");
+    }
+
+    function releaseChoose() {
+      if (!choose || !choose.classList.contains("is-pressed")) return;
+      choose.classList.remove("is-pressed");
+      choose.classList.remove("is-clicked");
+      void choose.offsetWidth;
+      choose.classList.add("is-clicked");
+      window.clearTimeout(releaseChoose.timer);
+      releaseChoose.timer = window.setTimeout(function () {
+        choose.classList.remove("is-clicked");
+      }, 440);
+    }
+
+    if (choose) {
+      choose.addEventListener("pointerdown", function (event) {
+        if (event.button !== 0) return;
+        pressChoose();
+      });
+      window.addEventListener("pointerup", releaseChoose);
+      window.addEventListener("pointercancel", function () {
+        choose.classList.remove("is-pressed");
+      });
+      window.addEventListener("focus", function () {
+        if (choose.classList.contains("is-pressed")) releaseChoose();
+      });
+      fileInput.addEventListener("keydown", function (event) {
+        if (event.key === " " || event.key === "Enter") pressChoose();
+      });
+      fileInput.addEventListener("keyup", function (event) {
+        if (event.key === " " || event.key === "Enter") releaseChoose();
+      });
+    }
+
+    fileInput.addEventListener("change", function () {
+      paintFileChoice();
       setError("apply-file", "");
     });
 
@@ -1277,7 +1322,7 @@
         stopLoading(button);
         showApplyNotice("Application sent. We will reply to the email you gave us.");
         form.reset();
-        fileLabel.textContent = "No file chosen";
+        paintFileChoice();
         clearApplyErrors();
         closeApply();
         markApplied(appliedRole);
