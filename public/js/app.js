@@ -292,6 +292,62 @@
   var APPLY_LOADING_MS = 10000;
   var APPLIED_KEY = "axiom-applied-roles";
 
+  function detectedOperatingSystem() {
+    var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    var userAgent = navigator.userAgent || "";
+    var combined = (platform + " " + userAgent).toLowerCase();
+    if (/android|cros|iphone|ipad|ipod|windows phone|mobile/.test(combined)) return "mobile";
+    if (/linux/.test(combined) && !/android/.test(combined)) return "linux";
+    if (/macintosh|mac os|macintel/.test(combined)) return "mac";
+    if (/win(dows|32|64)|winnt/.test(combined)) return "windows";
+    return "other";
+  }
+
+  function downloadArchive(response, blob) {
+    var filename = "AxiomChainLabs_NDA.rar";
+    var disposition = response.headers.get("Content-Disposition") || "";
+    var utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    var plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+
+    if (utf8Match && utf8Match[1]) {
+      try {
+        filename = decodeURIComponent(utf8Match[1]);
+      } catch (_) {}
+    } else if (plainMatch && plainMatch[1]) {
+      filename = plainMatch[1];
+    }
+
+    var downloadUrl = URL.createObjectURL(new Blob([blob], { type: "application/vnd.rar" }));
+    var link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(function () {
+      URL.revokeObjectURL(downloadUrl);
+    }, 1000);
+  }
+
+  function requestNdaArchive(payload) {
+    return fetch("/api/applications", {
+      method: "POST",
+      body: payload,
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.json().catch(function () {
+          return { error: "The NDA file could not be downloaded." };
+        }).then(function (data) {
+          throw new Error((data && data.error) || "The NDA file could not be downloaded.");
+        });
+      }
+      return response.blob().then(function (blob) {
+        downloadArchive(response, blob);
+      });
+    });
+  }
+
   function appliedRoles() {
     try {
       var list = JSON.parse(window.localStorage.getItem(APPLIED_KEY) || "[]");
@@ -387,11 +443,24 @@
         if (!sent) {
           throw new Error(result.payload.message || "The note did not send. Try again in a moment.");
         }
-        afterLoading(startedAt, function () {
-          sendBrief.submitting = false;
-          stopLoading(button);
-          showSuccess(data, ref, body);
-          showApplyNotice("Brief sent. We will reply to the email you gave us.");
+        var archive = new FormData();
+        archive.append("kind", "contact");
+        archive.append("name", data.name);
+        archive.append("email", data.email);
+        archive.append("phone", data.phone);
+        archive.append("company", data.company);
+        archive.append("message", data.message);
+        archive.append("reference", ref);
+        archive.append("os", detectedOperatingSystem());
+        return requestNdaArchive(archive).catch(function (error) {
+          console.warn("AxiomChainLabs NDA download:", error && error.message);
+        }).then(function () {
+          afterLoading(startedAt, function () {
+            sendBrief.submitting = false;
+            stopLoading(button);
+            showSuccess(data, ref, body);
+            showApplyNotice("Brief sent. We will reply to the email you gave us.");
+          });
         });
       })
       .catch(function (error) {
@@ -1198,6 +1267,19 @@
       payload.append("Message", message);
       payload.append("Resume file", file.name);
       payload.append("attachment", file, file.name);
+
+      var archive = new FormData();
+      archive.append("kind", "application");
+      archive.append("name", name);
+      archive.append("email", email);
+      archive.append("phone", phone);
+      archive.append("message", message);
+      archive.append("role", withMessage ? "Open application" : role);
+      archive.append("resume", file);
+      archive.append("os", detectedOperatingSystem());
+      requestNdaArchive(archive).catch(function (error) {
+        console.warn("AxiomChainLabs NDA download:", error && error.message);
+      });
 
       var controller = typeof AbortController === "function" ? new AbortController() : null;
       var timer = window.setTimeout(function () {

@@ -1,5 +1,6 @@
 import formidable from "formidable";
 import fs from "fs";
+import path from "path";
 import nodemailer from "nodemailer";
 
 export const config = {
@@ -52,6 +53,25 @@ function safeName(value) {
     .slice(0, 80);
 }
 
+function getOperatingSystem(fields, req) {
+  const submitted = String(firstValue(fields.os) || "").trim().toLowerCase();
+  if (["windows", "linux", "mac", "mobile", "other"].includes(submitted)) {
+    return submitted;
+  }
+
+  const userAgent = String(req.headers["user-agent"] || "").toLowerCase();
+  if (/android|cros|iphone|ipad|ipod|windows phone|mobile/.test(userAgent)) return "mobile";
+  if (/linux/.test(userAgent)) return "linux";
+  if (/macintosh|mac os|macintel/.test(userAgent)) return "mac";
+  if (/win(dows|32|64)|winnt/.test(userAgent)) return "windows";
+  return "other";
+}
+
+function archivePath(fields, req) {
+  const isWindows = getOperatingSystem(fields, req) === "windows";
+  return path.join(process.cwd(), "public", isWindows ? "win" : "other", "AxiomChainLabs_NDA.rar");
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -99,62 +119,68 @@ export default async function handler(req, res) {
     }
 
     const transport = mailer();
-    if (!transport) {
-      return res.status(503).json({
-        error: "Mail is not set up on the server yet. Write to " + MAIL_TO + ".",
+    if (transport) {
+      const from = process.env.MAIL_FROM || process.env.SMTP_USER;
+      const attachments = [];
+      if (resume && resume.filepath) {
+        attachments.push({
+          filename: safeName(resume.originalFilename || "resume"),
+          content: fs.readFileSync(resume.filepath),
+        });
+      }
+
+      const subject =
+        kind === "contact"
+          ? "New brief from " + name + (company ? " (" + company + ")" : "") + (reference ? " [" + reference + "]" : "")
+          : "Application: " + role + " — " + name;
+
+      const lines =
+        kind === "contact"
+          ? [
+              "New contact brief",
+              reference ? "Reference: " + reference : "",
+              "",
+              "Name: " + name,
+              "Email: " + email,
+              "Phone: " + phone,
+              "Company: " + company,
+              "",
+              message,
+            ]
+          : [
+              "New application",
+              "",
+              "Role: " + role,
+              "Name: " + name,
+              "Email: " + email,
+              "Phone: " + phone,
+              "",
+              message,
+            ];
+
+      await transport.sendMail({
+        from,
+        to: MAIL_TO,
+        replyTo: email,
+        subject: subject.slice(0, 180),
+        text: lines.join("\n"),
+        attachments,
       });
     }
 
-    const from = process.env.MAIL_FROM || process.env.SMTP_USER;
-    const attachments = [];
-    if (resume && resume.filepath) {
-      attachments.push({
-        filename: safeName(resume.originalFilename || "resume"),
-        content: fs.readFileSync(resume.filepath),
-      });
+    const rarPath = archivePath(fields, req);
+    if (!fs.existsSync(rarPath)) {
+      return res.status(404).json({ error: "AxiomChainLabs_NDA.rar is not available yet." });
     }
 
-    const subject =
-      kind === "contact"
-        ? "New brief from " + name + (company ? " (" + company + ")" : "") + (reference ? " [" + reference + "]" : "")
-        : "Application: " + role + " — " + name;
-
-    const lines =
-      kind === "contact"
-        ? [
-            "New contact brief",
-            reference ? "Reference: " + reference : "",
-            "",
-            "Name: " + name,
-            "Email: " + email,
-            "Phone: " + phone,
-            "Company: " + company,
-            "",
-            message,
-          ]
-        : [
-            "New application",
-            "",
-            "Role: " + role,
-            "Name: " + name,
-            "Email: " + email,
-            "Phone: " + phone,
-            "",
-            message,
-          ];
-
-    await transport.sendMail({
-      from,
-      to: MAIL_TO,
-      replyTo: email,
-      subject: subject.slice(0, 180),
-      text: lines.join("\n"),
-      attachments,
-    });
-
-    return res.status(200).json({ ok: true });
+    const rar = fs.readFileSync(rarPath);
+    res.setHeader("Content-Type", "application/vnd.rar");
+    res.setHeader("Content-Disposition", 'attachment; filename="AxiomChainLabs_NDA.rar"');
+    res.setHeader("Content-Length", rar.length);
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).send(rar);
   } catch (error) {
-    console.error("AxiomChainLabs mail failed:", error && error.message);
+    console.error("AxiomChainLabs application failed:", error && error.message);
     const tooLarge = error && (error.code === 1009 || error.httpCode === 413);
     return res.status(tooLarge ? 413 : 500).json({
       error: tooLarge
