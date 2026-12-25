@@ -2584,21 +2584,30 @@ button.is-loading:hover {
   pointer-events: none;
 }
 
-button.is-loading::before {
+/* The site buttons already use ::before for a hover shine and ::after for an
+   arrow, so the loading spinner resets those and sits in the button's flex row. */
+button.is-loading::before,
+button.is-loading:hover::before,
+button.is-loading:focus-visible::before {
   content: "";
+  position: static;
+  inset: auto;
+  z-index: 1;
   display: inline-block;
+  flex: none;
   width: 0.9em;
   height: 0.9em;
-  margin-right: 0.5em;
-  vertical-align: -0.12em;
+  margin: 0;
+  background: none;
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
+  transition: none;
   animation: send-spin 0.7s linear infinite;
 }
 
-.apply-submit.is-loading::before {
-  vertical-align: 0;
+button.btn.is-loading::after {
+  display: none;
 }
 
 @keyframes send-spin {
