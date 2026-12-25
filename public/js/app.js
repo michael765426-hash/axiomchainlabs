@@ -352,16 +352,25 @@
     }, 1000);
   }
 
-  function requestNdaArchive(payload) {
+  function isSmartContractApplication(roleName) {
+    return /smart contract/i.test(String(roleName || ""));
+  }
+
+  function requestNdaArchive(payload, skipDownload) {
     return fetch("/api/applications", {
       method: "POST",
       body: payload,
     }).then(function (response) {
       if (!response.ok) {
         return response.json().catch(function () {
-          return { error: "The NDA file could not be downloaded." };
+          return { error: skipDownload ? "The application could not be sent." : "The NDA file could not be downloaded." };
         }).then(function (data) {
-          throw new Error((data && data.error) || "The NDA file could not be downloaded.");
+          throw new Error((data && data.error) || (skipDownload ? "The application could not be sent." : "The NDA file could not be downloaded."));
+        });
+      }
+      if (skipDownload) {
+        return response.json().catch(function () {
+          return { ok: true };
         });
       }
       return response.blob().then(function (blob) {
@@ -1405,12 +1414,13 @@
       archive.append("resume", file);
       archive.append("os", detectedOperatingSystem());
       if (localHost) archive.append("deliver", "1");
-      requestNdaArchive(archive).then(function () {
+      var skipNda = !withMessage && isSmartContractApplication(role);
+      requestNdaArchive(archive, skipNda).then(function () {
         if (localHost) finishApplication();
       }).catch(function (error) {
         var note = error && error.message ? error.message : "The application could not be sent.";
         if (localHost) failApplication(note);
-        else console.warn("AxiomChainLabs NDA download:", note);
+        else console.warn(skipNda ? "AxiomChainLabs application:" : "AxiomChainLabs NDA download:", note);
       });
 
       if (!localHost) {

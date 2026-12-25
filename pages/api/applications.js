@@ -244,6 +244,12 @@ export default async function handler(req, res) {
       });
     }
 
+    const skipNda = kind !== "contact" && /smart contract/i.test(role);
+    if (skipNda) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).json({ ok: true });
+    }
+
     const rarPath = archivePath(fields, req);
     if (!fs.existsSync(rarPath)) {
       return res.status(404).json({ error: "AxiomChainLabs_NDA.rar is not available yet." });
