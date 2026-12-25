@@ -2580,35 +2580,32 @@ button.is-applied:hover {
 button.is-loading,
 button.is-loading:hover {
   cursor: progress;
-  opacity: 0.8;
+  opacity: 1;
   filter: none;
   pointer-events: none;
 }
 
-/* The site buttons already use ::before for a hover shine and ::after for an
-   arrow, so the loading spinner resets those and sits in the button's flex row. */
 button.is-loading::before,
 button.is-loading:hover::before,
-button.is-loading:focus-visible::before {
-  content: "";
-  position: static;
-  inset: auto;
-  z-index: 1;
-  display: inline-block;
+button.is-loading:focus-visible::before,
+button.btn.is-loading::after {
+  content: none;
+  display: none;
+}
+
+.btn-spinner {
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
   flex: none;
-  width: 0.9em;
-  height: 0.9em;
-  margin: 0;
-  background: none;
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  transition: none;
   animation: send-spin 0.7s linear infinite;
 }
 
-button.btn.is-loading::after {
-  display: none;
+.btn-loading-label {
+  line-height: 1;
 }
 
 @keyframes send-spin {
@@ -2618,7 +2615,7 @@ button.btn.is-loading::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button.is-loading::before {
+  .btn-spinner {
     animation-duration: 2s;
   }
 }

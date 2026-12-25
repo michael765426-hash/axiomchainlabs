@@ -386,7 +386,15 @@
     button.style.minWidth = button.offsetWidth + "px";
     button.classList.add("is-loading");
     button.setAttribute("aria-busy", "true");
-    button.textContent = "Sending…";
+    button.textContent = "";
+    var spinner = document.createElement("span");
+    spinner.className = "btn-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    var label = document.createElement("span");
+    label.className = "btn-loading-label";
+    label.textContent = button.classList.contains("apply-submit") ? "Uploading…" : "Sending…";
+    button.appendChild(spinner);
+    button.appendChild(label);
   }
 
   function stopLoading(button) {

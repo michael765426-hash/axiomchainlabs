@@ -18,7 +18,7 @@ export default function AxiomChainLabs({ body, title }) {
           href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Outfit:wght@600;700&display=swap"
           rel="stylesheet"
         />
-        <link rel="stylesheet" href="/css/site.css?v=55" />
+        <link rel="stylesheet" href="/css/site.css?v=56" />
         <script src="https://cdn.tailwindcss.com"></script>
         <script
           dangerouslySetInnerHTML={{
@@ -27,7 +27,7 @@ export default function AxiomChainLabs({ body, title }) {
         />
       </Head>
       <div dangerouslySetInnerHTML={{ __html: body }} />
-      <Script src="/js/app.js?v=70" strategy="afterInteractive" />
+      <Script src="/js/app.js?v=71" strategy="afterInteractive" />
     </>
   );
 }
