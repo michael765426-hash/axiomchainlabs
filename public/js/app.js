@@ -64,11 +64,35 @@
     return document.querySelector('.role-slide[data-slug="' + match[1] + '"]') ? match[1] : null;
   }
 
-  function scrollToRoles() {
-    var rolesEl = document.getElementById("open-roles");
-    if (!rolesEl) return;
+  var roleLanding = null;
+
+  function scrollToRole(slug, instant) {
+    var slide = slug ? document.querySelector('.role-slide[data-slug="' + slug + '"]') : null;
+    var target = slide || document.getElementById("open-roles");
+    if (!target) return;
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    rolesEl.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    target.scrollIntoView({
+      behavior: instant || reduce ? "auto" : "smooth",
+      block: "start"
+    });
+  }
+
+  function settleRoleView(slug, instant) {
+    roleLanding = slug;
+    scrollToRole(slug, instant);
+    function correct() {
+      if (roleLanding !== slug) return;
+      scrollToRole(slug, true);
+    }
+    if (document.readyState !== "complete") {
+      window.addEventListener("load", correct, { once: true });
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(correct);
+    }
+    window.setTimeout(function () {
+      if (roleLanding === slug) roleLanding = null;
+    }, 1600);
   }
 
   function paramsFromLocation() {
@@ -148,12 +172,7 @@
 
     function settle() {
       if (path === "/contact") applyQueryToForm(paramsFromLocation());
-      if (roleSlug) {
-        scrollToRoles();
-        if (document.readyState !== "complete") {
-          window.addEventListener("load", scrollToRoles, { once: true });
-        }
-      }
+      if (roleSlug) settleRoleView(roleSlug, isInitial);
     }
 
     if (!current || reduce) {
@@ -543,6 +562,18 @@
     },
     { passive: true }
   );
+
+  function stopRoleLanding() {
+    roleLanding = null;
+  }
+
+  window.addEventListener("wheel", stopRoleLanding, { passive: true });
+  window.addEventListener("touchmove", stopRoleLanding, { passive: true });
+  window.addEventListener("keydown", function (event) {
+    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].indexOf(event.key) !== -1) {
+      stopRoleLanding();
+    }
+  });
 
   document.addEventListener("click", function (event) {
     if (event.defaultPrevented) return;

@@ -2281,6 +2281,7 @@ address.plain {
   border: 1px solid rgba(61, 220, 180, 0.35);
   border-radius: 1rem;
   overflow: hidden;
+  scroll-margin-top: 5.25rem;
 }
 
 .role-body {
