@@ -1398,25 +1398,25 @@
       <p class="apply-kicker">Careers</p>
       <h2 class="apply-title" id="apply-title">Apply for this role</h2>
       <form id="apply-form" enctype="multipart/form-data" novalidate>
-        <label class="apply-label" for="apply-name">Full name</label>
+        <label class="apply-label" for="apply-name">Full name <span class="apply-required" aria-hidden="true">*</span></label>
         <input class="apply-input" id="apply-name" name="name" type="text" autocomplete="name" placeholder="Full name" required>
         <p class="apply-error" id="apply-name-error" hidden></p>
 
-        <label class="apply-label" for="apply-email">Email</label>
+        <label class="apply-label" for="apply-email">Email <span class="apply-required" aria-hidden="true">*</span></label>
         <input class="apply-input" id="apply-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Email" required>
         <p class="apply-error" id="apply-email-error" hidden></p>
 
-        <label class="apply-label" for="apply-phone">Mobile number</label>
+        <label class="apply-label" for="apply-phone">Mobile number <span class="apply-required" aria-hidden="true">*</span></label>
         <input class="apply-input" id="apply-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Mobile number" required>
         <p class="apply-error" id="apply-phone-error" hidden></p>
 
         <div id="apply-message-wrap">
-          <label class="apply-label" for="apply-message">Message</label>
+          <label class="apply-label" for="apply-message">Message <span class="apply-required" aria-hidden="true">*</span></label>
           <textarea class="apply-input apply-message" id="apply-message" name="message" rows="4" placeholder="A short note with the resume"></textarea>
           <p class="apply-error" id="apply-message-error" hidden></p>
         </div>
 
-        <label class="apply-label" for="apply-file">Resume</label>
+        <label class="apply-label" for="apply-file">Resume <span class="apply-required" aria-hidden="true">*</span></label>
         <div class="apply-file-row">
           <label class="apply-choose" for="apply-file">Choose file</label>
           <input id="apply-file" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">

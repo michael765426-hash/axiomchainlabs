@@ -2384,6 +2384,11 @@ address.plain {
   font-weight: 500;
 }
 
+.apply-required {
+  color: var(--teal);
+  font-weight: 600;
+}
+
 .apply-input {
   display: block;
   width: 100%;
